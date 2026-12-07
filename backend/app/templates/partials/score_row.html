@@ -1,0 +1,32 @@
+{% from "components/badge.html" import badge %}
+{% set editable = row and row.status in ('未录入', '待教师审核', '已退回') and actor.current_role in ('teacher', 'ta') %}
+<tr id="score-row-{{ row.enrollment_id }}">
+  <td>{{ row.student_id }}</td>
+  <td>{{ row.name }}</td>
+  <td>{{ row.class_no or '-' }}</td>
+  <td>
+    {% if editable %}
+      <input class="form-control form-control-sm score-input" name="usual" value="{{ row.usual if row.usual is not none else '' }}" inputmode="decimal" aria-label="平时成绩">
+    {% else %}{{ row.usual if row.usual is not none else '-' }}{% endif %}
+  </td>
+  <td>
+    {% if editable %}
+      <input class="form-control form-control-sm score-input" name="final" value="{{ row.final if row.final is not none else '' }}" inputmode="decimal" aria-label="期末成绩">
+    {% else %}{{ row.final if row.final is not none else '-' }}{% endif %}
+  </td>
+  <td><strong>{{ row.total if row.total is not none else '-' }}</strong></td>
+  <td>{{ row.gpa if row.gpa is not none else '-' }}</td>
+  <td>{{ badge(row.status) }}{% if error %}<div class="text-danger small mt-1">{{ error }}</div>{% endif %}</td>
+  <td>
+    {% if editable %}
+      <button class="btn btn-sm btn-brand"
+              hx-post="/teacher/sections/{{ section.教学班号 }}/scores/{{ row.enrollment_id }}"
+              hx-include="closest tr" hx-target="#score-row-{{ row.enrollment_id }}" hx-swap="outerHTML">
+        保存
+      </button>
+    {% else %}
+      <span class="text-muted small">只读</span>
+    {% endif %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+  </td>
+</tr>

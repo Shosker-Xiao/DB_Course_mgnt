@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}审计统计{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>审计统计</h1><div class="sub">近 7 天登录结果、失败账号与操作模块分布</div></div></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">操作模块分布</div><div class="card-body">
+      {% if data.modules %}<div class="chart" data-chart='{{ chart_json }}'></div>{% else %}<div class="empty">暂无数据</div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">登录结果（按天）</div><div class="card-body p-0">
+      <div class="table-wrap border-0 shadow-none"><table class="table table-sm mb-0">
+        <thead><tr><th>日期</th><th>结果</th><th>次数</th></tr></thead>
+        <tbody>{% for r in data.login_daily %}<tr><td>{{ r.日期 }}</td><td>{{ r.结果 }}</td><td>{{ r.次数 }}</td></tr>
+        {% else %}<tr><td colspan="3"><div class="empty">暂无数据</div></td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+    <div class="card mt-3"><div class="card-header">登录失败 TOP</div><div class="card-body p-0">
+      <div class="table-wrap border-0 shadow-none"><table class="table table-sm mb-0">
+        <thead><tr><th>用户名</th><th>次数</th><th>最近</th></tr></thead>
+        <tbody>{% for r in data.failures %}<tr><td>{{ r.用户名 }}</td><td>{{ r.次数 }}</td><td class="small">{{ r.最近时间|dt }}</td></tr>
+        {% else %}<tr><td colspan="3"><div class="empty">没有失败登录</div></td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+</div>
+<div class="card mt-3"><div class="card-header">高频动作</div><div class="card-body p-0">
+  <div class="table-wrap border-0 shadow-none"><table class="table table-sm mb-0">
+    <thead><tr><th>动作</th><th>次数</th></tr></thead>
+    <tbody>{% for r in data.actions %}<tr><td>{{ r.动作 }}</td><td>{{ r.次数 }}</td></tr>
+    {% else %}<tr><td colspan="2"><div class="empty">暂无数据</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

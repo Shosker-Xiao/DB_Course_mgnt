@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}我的教学班{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>我的教学班</h1><div class="sub">开课申请提交后进入教务审批，审批通过变为“可选”</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="table-wrap">
+      <table class="table table-hover align-middle mb-0">
+        <caption class="visually-hidden">我的教学班</caption>
+        <thead><tr><th>课程</th><th>学期</th><th>时间</th><th>地点</th><th>人数</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for s in sections %}
+          <tr>
+            <td><strong>{{ s.课程名 }}</strong><div class="small text-muted">{{ s.课程号 }} · {{ s.学分 }} 学分</div></td>
+            <td>{{ s.学期号 }}</td><td>{{ s.上课时间 }}</td><td>{{ s.上课地点 }}</td>
+            <td>{{ s.已选人数 }}/{{ s.容量 }}</td><td>{{ badge(s.状态) }}</td>
+            <td class="d-flex gap-1">
+              <a class="btn btn-sm btn-outline-secondary" href="/teacher/sections/{{ s.教学班号 }}">详情</a>
+              <a class="btn btn-sm btn-brand" href="/teacher/sections/{{ s.教学班号 }}/scores">成绩</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7"><div class="empty">暂无教学班，可在右侧申请开课</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="text-muted small mt-2">共 {{ total }} 个教学班</div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if actor.current_role == 'teacher' %}
+    <div class="card">
+      <div class="card-header">开课申请</div>
+      <div class="card-body">
+        <form method="post" action="/teacher/sections" class="row g-2">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="col-12"><label class="form-label" for="course_id">课程</label>
+            <select class="form-select form-select-sm" id="course_id" name="course_id" required>
+              {% for c in courses %}<option value="{{ c.课程号 }}">{{ c.课程号 }} · {{ c.课程名 }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-12"><label class="form-label" for="semester_id">学期</label>
+            <select class="form-select form-select-sm" id="semester_id" name="semester_id" required>
+              {% for s in semesters %}<option value="{{ s.学期号 }}" {{ 'selected' if s.学期号 == current }}>{{ s.学期号 }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-12"><label class="form-label" for="time">上课时间</label>
+            <input class="form-control form-control-sm" id="time" name="time" value="1:3-4" placeholder="1:3-4;3:5-6" required>
+            <div class="form-text">星期:起节-止节，多段用 ; 分隔</div>
+          </div>
+          <div class="col-7"><label class="form-label" for="location">地点</label>
+            <input class="form-control form-control-sm" id="location" name="location" value="教1-101" required>
+          </div>
+          <div class="col-5"><label class="form-label" for="capacity">容量</label>
+            <input class="form-control form-control-sm" id="capacity" name="capacity" type="number" min="1" max="300" value="50" required>
+          </div>
+          <div class="col-12 mt-2"><button class="btn btn-brand btn-sm w-100" type="submit">提交开课申请</button></div>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card"><div class="card-body text-muted">助教可在「我的教学班」查看被任命的教学班并录入成绩；开课申请由主讲教师发起。</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

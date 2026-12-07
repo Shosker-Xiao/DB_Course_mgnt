@@ -1,0 +1,28 @@
+{% if message %}<div class="alert alert-success py-2">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">我的课表</caption>
+    <thead><tr><th>学期</th><th>课程号</th><th>课程名</th><th>学分</th><th>教师</th><th>时间</th><th>地点</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.semester_id }}</td><td class="text-muted">{{ r.course_id }}</td>
+        <td><strong>{{ r.course_name }}</strong></td><td>{{ r.credit }}</td>
+        <td>{{ r.teacher_name or '-' }}</td><td>{{ r.time }}</td><td>{{ r.location }}</td>
+        <td>
+          <form hx-post="/student/schedule/drop" hx-target="#schedule-table" hx-swap="innerHTML"
+                hx-confirm="确定退掉《{{ r.course_name }}》吗？">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="enrollment_id" value="{{ r.enrollment_id }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">退课</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8"><div class="empty">还没有选课</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="text-muted small mt-2">共 {{ rows|length }} 条选课记录</div>

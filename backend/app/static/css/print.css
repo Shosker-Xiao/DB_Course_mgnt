@@ -1,0 +1,6 @@
+@media print {
+  .topbar, .sidebar, .btn, .filter-bar, .toast-stack { display: none !important; }
+  .app-main { padding: 0; max-width: none; }
+  body { background: #fff; }
+  .table-wrap, .card { box-shadow: none; border: 0; }
+}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}角色权限{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>角色权限矩阵</h1><div class="sub">6 个内置角色；权限点由角色权限表驱动</div></div></div>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">角色权限</caption>
+    <thead><tr><th>角色码</th><th>角色名</th><th>说明</th><th>权限</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><code>{{ r.角色码 }}</code></td><td>{{ r.角色名 }}</td><td class="text-muted">{{ r.说明 }}</td>
+        <td class="small">
+          {% for p in (r.权限 or '').split(',') if p %}<span class="badge badge-status badge-soft-info me-1">{{ p }}</span>{% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

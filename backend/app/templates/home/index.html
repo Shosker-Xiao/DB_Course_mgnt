@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}首页{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>你好，{{ actor.name }}</h1>
+    <div class="sub">{{ role_label(actor.current_role) }} · 今天是 {{ request.state.request_id and '' }}课程管理系统工作台</div>
+  </div>
+</div>
+
+{% if actor.current_role in ('student', 'ta') and schedule is defined %}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">本学期课程</div><div class="value">{{ schedule|length }}</div><div class="hint">已选教学班</div></div>
+    <div class="stat-card"><div class="label">加权绩点</div><div class="value">{{ '%.2f'|format(grades.overall_gpa or 0) }}</div><div class="hint">已发布成绩</div></div>
+    <div class="stat-card"><div class="label">已修学分</div><div class="value">{{ grades.earned or 0 }}</div><div class="hint">共 {{ grades.total or 0 }} 学分</div></div>
+    <div class="stat-card"><div class="label">方案完成率</div><div class="value">{{ plan.progress.完成率 if plan.progress else 0 }}%</div><div class="hint">缺口 {{ plan.progress.缺口学分 if plan.progress else 0 }} 学分</div></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>本周课表</span><a href="/student/schedule" class="small">查看全部</a>
+        </div>
+        <div class="card-body p-0">
+          {% if schedule %}
+          <div class="table-wrap border-0 shadow-none">
+            <table class="table table-hover mb-0">
+              <thead><tr><th>课程</th><th>时间</th><th>地点</th><th>教师</th></tr></thead>
+              <tbody>
+              {% for row in schedule[:8] %}
+                <tr><td>{{ row.course_name }}</td><td>{{ row.time }}</td><td>{{ row.location }}</td><td>{{ row.teacher_name or '-' }}</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}<div class="empty">还没有选课，去 <a href="/student/courses">选课</a> 看看吧。</div>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>为你推荐</span><a href="/student/recommend" class="small">更多</a>
+        </div>
+        <div class="card-body">
+          {% for rec in recs %}
+            <div class="mb-3 pb-2 border-bottom">
+              <div class="d-flex justify-content-between"><strong>{{ rec.课程名 }}</strong><span class="text-muted">{{ rec.学分 }} 学分</span></div>
+              <div class="small text-muted">{{ rec.教师 or '-' }} · {{ rec.推荐分 }} 分</div>
+              <div class="small text-secondary">{{ rec.推荐理由 }}</div>
+            </div>
+          {% else %}<div class="empty">暂无推荐</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% if actor.current_role == 'ta' and ta_sections is defined %}
+    <div class="card mt-3"><div class="card-header">我的助教班</div><div class="card-body">
+      {% for s in ta_sections %}<a class="me-3" href="/teacher/sections/{{ s.section_id }}">{{ s.course_name }}（{{ s.semester_id }}）</a>{% else %}<span class="text-muted">暂无</span>{% endfor %}
+    </div></div>
+  {% endif %}
+{% endif %}
+
+{% if actor.current_role == 'teacher' and sections is defined %}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">我的教学班</div><div class="value">{{ sections|length }}</div><div class="hint">当前及历史</div></div>
+    <div class="stat-card"><div class="label">待录入成绩</div><div class="value">—</div><div class="hint">进入教学班查看</div></div>
+    <div class="stat-card"><div class="label">待审批</div><div class="value">—</div><div class="hint">成绩发布申请</div></div>
+  </div>
+  <div class="card"><div class="card-header d-flex justify-content-between"><span>我的教学班</span><a href="/teacher/sections" class="small">管理</a></div>
+    <div class="card-body p-0"><div class="table-wrap border-0 shadow-none"><table class="table table-hover mb-0">
+      <thead><tr><th>课程</th><th>学期</th><th>时间</th><th>地点</th><th>人数</th><th>状态</th></tr></thead>
+      <tbody>{% for s in sections[:10] %}<tr>
+        <td><a href="/teacher/sections/{{ s.教学班号 }}">{{ s.课程名 }}</a></td><td>{{ s.学期号 }}</td>
+        <td>{{ s.上课时间 }}</td><td>{{ s.上课地点 }}</td><td>{{ s.已选人数 }}/{{ s.容量 }}</td><td>{{ badge(s.状态) }}</td>
+      </tr>{% else %}<tr><td colspan="6" class="empty">暂无教学班</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+{% endif %}
+
+{% if actor.current_role in ('affairs', 'sysadmin') and overview is defined %}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">在读学生</div><div class="value">{{ overview.students }}</div><div class="hint">全校</div></div>
+    <div class="stat-card"><div class="label">当前学期教学班</div><div class="value">{{ overview.sections }}</div><div class="hint">{{ semester }}</div></div>
+    <div class="stat-card"><div class="label">选课记录</div><div class="value">{{ overview.enrollments }}</div><div class="hint">已选状态</div></div>
+    <div class="stat-card"><div class="label">待审批</div><div class="value">{{ overview.pending_approvals }}</div><div class="hint">待办单据</div></div>
+  </div>
+  <div class="card"><div class="card-header d-flex justify-content-between"><span>最新待办</span><a href="/affairs/approvals" class="small">进入审批中心</a></div>
+    <div class="card-body p-0"><div class="table-wrap border-0 shadow-none"><table class="table table-hover mb-0">
+      <thead><tr><th>类型</th><th>提交人</th><th>摘要</th><th>时间</th></tr></thead>
+      <tbody>{% for a in pending %}<tr>
+        <td><a href="/affairs/approvals/{{ a.approval_id }}">{{ a.business_type }}</a></td>
+        <td>{{ a.submitter }}</td><td>{{ a.summary }}</td><td>{{ a.submitted_at|dt }}</td>
+      </tr>{% else %}<tr><td colspan="4" class="empty">没有待办</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+{% endif %}
+
+{% if actor.current_role == 'auditor' and audit_stats is defined %}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">近 7 天登录失败</div><div class="value">{{ audit_stats.failures|sum(attribute='次数') if audit_stats.failures else 0 }}</div><div class="hint">按账号统计</div></div>
+    <div class="stat-card"><div class="label">操作日志模块</div><div class="value">{{ audit_stats.modules|length }}</div><div class="hint">近 7 天</div></div>
+    <div class="stat-card"><div class="label">敏感动作</div><div class="value">{{ audit_stats.actions|length }}</div><div class="hint">按动作类型</div></div>
+  </div>
+  <div class="card"><div class="card-header">审计入口</div><div class="card-body">
+    <a class="btn btn-outline-primary me-2" href="/audit/logs">操作日志</a>
+    <a class="btn btn-outline-primary" href="/audit/stats">审计统计</a>
+  </div></div>
+{% endif %}
+{% endblock %}

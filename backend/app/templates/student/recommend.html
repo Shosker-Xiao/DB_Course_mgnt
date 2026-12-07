@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}课程推荐{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>课程推荐</h1><div class="sub">方案缺口 40% + 协同共现 30% + 内容相似 15% + 热度 15%，已排除已修/已选/冲突</div></div></div>
+<div class="course-grid">
+{% for r in rows %}
+  <div class="course-card">
+    <div class="d-flex justify-content-between align-items-start">
+      <h3>{{ r.课程名 }}</h3>
+      <span class="badge badge-status badge-soft-info">{{ r.推荐分 }} 分</span>
+    </div>
+    <div class="meta">{{ r.课程号 }} · {{ r.学分 }} 学分 · {{ r.课程性质 }}</div>
+    <div class="meta">{{ r.教师 or '待指派' }} · {{ r.上课时间 or '-' }} · {{ r.上课地点 or '-' }}</div>
+    <div class="reason">{{ r.推荐理由 }}</div>
+    <form method="post" action="/student/recommend/select" class="mt-auto">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="section_id" value="{{ r.教学班号 }}">
+      <button class="btn btn-brand btn-sm w-100" type="submit">加入课表</button>
+    </form>
+  </div>
+{% else %}
+  <div class="card"><div class="card-body empty">暂无推荐，可能已修完方案课程或本学期无可选教学班。</div></div>
+{% endfor %}
+</div>
+{% endblock %}

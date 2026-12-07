@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}成绩录入{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>成绩录入 · {{ section.课程名 }}</h1>
+    <div class="sub">{{ section.学期号 }} · {{ section.上课时间 }} · {{ section.上课地点 }} · 共 {{ total }} 人</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary btn-sm" href="/teacher/sections/{{ section.教学班号 }}">返回教学班</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/api/v1/exports/grades?section_id={{ section.教学班号 }}&fmt=docx">导出 Word</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/api/v1/exports/grades?section_id={{ section.教学班号 }}&fmt=xlsx">导出 Excel</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="label">总人数</div><div class="value">{{ summary.total or 0 }}</div><div class="hint">已选学生</div></div>
+  <div class="stat-card"><div class="label">未录入</div><div class="value">{{ summary.not_entered or 0 }}</div><div class="hint">尚未保存成绩</div></div>
+  <div class="stat-card"><div class="label">待教师审核</div><div class="value">{{ summary.pending_teacher or 0 }}</div><div class="hint">助教/教师已录入</div></div>
+  <div class="stat-card"><div class="label">待教务审核</div><div class="value">{{ summary.pending_affairs or 0 }}</div><div class="hint">教师已审核</div></div>
+  <div class="stat-card"><div class="label">已发布</div><div class="value">{{ summary.published or 0 }}</div><div class="hint">学生可见</div></div>
+  <div class="stat-card"><div class="label">已退回</div><div class="value">{{ summary.returned or 0 }}</div><div class="hint">需重新录入</div></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    {% if actor.current_role == 'teacher' %}
+    <form method="post" action="/teacher/sections/{{ section.教学班号 }}/scores/submit" class="d-inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-brand btn-sm" type="submit">提交教师审核</button>
+    </form>
+    <form method="post" action="/teacher/sections/{{ section.教学班号 }}/scores/review" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input class="form-control form-control-sm" name="comment" placeholder="审核意见（可选）" style="width: 220px">
+      <button class="btn btn-success btn-sm" name="approve" value="1" type="submit">教师审核通过</button>
+      <button class="btn btn-outline-danger btn-sm" name="approve" value="0" type="submit">退回</button>
+    </form>
+    <form method="post" action="/teacher/sections/{{ section.教学班号 }}/scores/publish-request" class="d-inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-outline-primary btn-sm" type="submit">提交教务审批</button>
+    </form>
+    {% endif %}
+    {% if actor.current_role in ('affairs', 'sysadmin') %}
+    <form method="post" action="/affairs/sections/{{ section.教学班号 }}/publish" class="d-inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-success btn-sm" type="submit">直接发布成绩</button>
+    </form>
+    {% endif %}
+    {% if actor.current_role == 'ta' %}
+    <span class="text-muted small">助教可录入成绩；提交与审核由主讲教师完成。</span>
+    {% endif %}
+    <span class="text-muted small ms-auto">已发布成绩不可修改；更正需走审批流程</span>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">成绩录入表</caption>
+    <thead><tr><th>学号</th><th>姓名</th><th>班级</th><th>平时</th><th>期末</th><th>总评</th><th>绩点</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% include "partials/score_row.html" %}
+    {% else %}
+      <tr><td colspan="9"><div class="empty">教学班暂无学生</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

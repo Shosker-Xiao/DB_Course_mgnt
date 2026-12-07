@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}培养方案{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>培养方案</h1><div class="sub">方案按专业 + 入学年级 + 版本唯一；生效后学生可见完成度</div></div></div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="table-wrap">
+      <table class="table table-hover align-middle mb-0">
+        <caption class="visually-hidden">培养方案列表</caption>
+        <thead><tr><th>#</th><th>专业</th><th>年级</th><th>版本</th><th>总学分</th><th>课程数</th><th>已排学分</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for p in rows %}
+          <tr>
+            <td>{{ p.plan_id }}</td><td>{{ p.major_name }}</td><td>{{ p.grade }}</td><td>v{{ p.version }}</td>
+            <td>{{ p.total_credits }}</td><td>{{ p.course_count }}</td><td>{{ p.planned_credits }}</td>
+            <td>{{ badge(p.status) }}</td>
+            <td>{% if p.status != '生效' %}
+              <form method="post" action="/affairs/plans/{{ p.plan_id }}/publish">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-sm btn-outline-primary" type="submit">发布生效</button>
+              </form>
+            {% else %}<span class="text-muted small">已生效</span>{% endif %}</td>
+          </tr>
+        {% else %}<tr><td colspan="9"><div class="empty">暂无方案</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header">新建方案</div><div class="card-body">
+      <form method="post" action="/affairs/plans" class="row g-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="col-12"><label class="form-label" for="major_id">专业</label>
+          <select class="form-select form-select-sm" id="major_id" name="major_id" required>
+            {% for m in majors %}<option value="{{ m.专业号 }}">{{ m.专业号 }} · {{ m.专业名 }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6"><label class="form-label" for="grade">入学年级</label><input class="form-control form-control-sm" id="grade" name="grade" type="number" value="2026" required></div>
+        <div class="col-6"><label class="form-label" for="version">版本</label><input class="form-control form-control-sm" id="version" name="version" type="number" value="1" required></div>
+        <div class="col-12"><label class="form-label" for="total_credits">总学分</label><input class="form-control form-control-sm" id="total_credits" name="total_credits" type="number" step="0.5" value="40" required></div>
+        <div class="col-12"><button class="btn btn-brand btn-sm w-100" type="submit">创建草稿</button></div>
+      </form>
+    </div></div>
+    <div class="card mt-3"><div class="card-header">向方案添加课程</div><div class="card-body">
+      <form method="post" action="/affairs/plans/0/courses" id="add-course-form" class="row g-2"
+            onsubmit="this.action='/affairs/plans/'+document.getElementById('plan_id').value+'/courses'">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="col-12"><label class="form-label" for="plan_id">方案</label>
+          <select class="form-select form-select-sm" id="plan_id" name="plan_id">
+            {% for p in rows %}<option value="{{ p.plan_id }}">#{{ p.plan_id }} {{ p.major_name }} {{ p.grade }} v{{ p.version }}</option>{% endfor %}
+          </select></div>
+        <div class="col-12"><label class="form-label" for="course_id">课程</label>
+          <select class="form-select form-select-sm" id="course_id" name="course_id" required>
+            {% for c in courses %}<option value="{{ c.课程号 }}">{{ c.课程号 }} · {{ c.课程名 }}</option>{% endfor %}
+          </select></div>
+        <div class="col-4"><label class="form-label" for="term">建议学期</label><input class="form-control form-control-sm" id="term" name="term" type="number" min="1" max="8" value="1" required></div>
+        <div class="col-4"><label class="form-label" for="attribute">属性</label><select class="form-select form-select-sm" id="attribute" name="attribute"><option>必修</option><option>选修</option></select></div>
+        <div class="col-4"><label class="form-label" for="credit">学分</label><input class="form-control form-control-sm" id="credit" name="credit" type="number" step="0.5" value="3" required></div>
+        <div class="col-12 mt-2"><button class="btn btn-brand btn-sm w-100" type="submit">加入方案</button></div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

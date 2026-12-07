@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}教学班详情{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ section.课程名 }}</h1>
+    <div class="sub">{{ section.课程号 }} · {{ section.学分 }} 学分 · {{ section.学期号 }} · {{ section.教师姓名 or '待指派' }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="/teacher/sections">返回</a>
+    <a class="btn btn-brand btn-sm" href="/teacher/sections/{{ section.教学班号 }}/scores">成绩录入</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="label">上课时间</div><div class="value" style="font-size:18px">{{ section.上课时间 }}</div><div class="hint">{{ section.上课地点 }}</div></div>
+  <div class="stat-card"><div class="label">容量</div><div class="value">{{ section.容量 }}</div><div class="hint">已选 {{ section.已选人数 }}，剩余 {{ section.剩余 }}</div></div>
+  <div class="stat-card"><div class="label">状态</div><div class="value" style="font-size:20px">{{ badge(section.状态) }}</div><div class="hint">教学班号 {{ section.教学班号 }}</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">学生名单（{{ roster|length }}）</div>
+      <div class="card-body p-0">
+        <div class="table-wrap border-0 shadow-none">
+          <table class="table table-hover mb-0">
+            <caption class="visually-hidden">学生名单</caption>
+            <thead><tr><th>学号</th><th>姓名</th><th>班级</th><th>手机</th><th>邮箱</th></tr></thead>
+            <tbody>
+            {% for r in roster %}
+              <tr><td>{{ r.student_id }}</td><td>{{ r.name }}</td><td>{{ r.class_no or '-' }}</td>
+                <td>{{ r.get('phone') or '-' }}</td><td>{{ r.get('email') or '-' }}</td></tr>
+            {% else %}<tr><td colspan="5"><div class="empty">暂无学生</div></td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">助教</div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-3">
+        {% for t in tas %}
+          <li class="d-flex justify-content-between align-items-center mb-2">
+            <span>{{ t.name }} <span class="text-muted small">{{ t.student_id }}</span></span>
+            {% if t.status == '有效' and actor.current_role == 'teacher' %}
+            <form method="post" action="/teacher/sections/{{ section.教学班号 }}/tas/{{ t.student_id }}/revoke">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">解除</button>
+            </form>
+            {% else %}<span class="badge badge-status {{ 'badge-soft-success' if t.status == '有效' else 'badge-soft-muted' }}">{{ t.status }}</span>{% endif %}
+          </li>
+        {% else %}<li class="text-muted">暂无助教</li>{% endfor %}
+        </ul>
+        {% if actor.current_role == 'teacher' %}
+        <form method="post" action="/teacher/sections/{{ section.教学班号 }}/tas" class="row g-2">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="col-12"><label class="form-label" for="ta-student">学生学号</label>
+            <input class="form-control form-control-sm" id="ta-student" name="student_id" placeholder="10 位学号" required></div>
+          <div class="col-12"><label class="form-label" for="ta-duty">职责</label>
+            <input class="form-control form-control-sm" id="ta-duty" name="duty" placeholder="成绩录入与答疑"></div>
+          <div class="col-12"><button class="btn btn-brand btn-sm w-100" type="submit">任命助教</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

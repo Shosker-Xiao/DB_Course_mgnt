@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}我的课表{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>我的课表</h1><div class="sub">按学期列出已选课程；退课需在选课窗口内且未出成绩</div></div>
+  <a class="btn btn-brand btn-sm" href="/student/courses">去选课</a>
+</div>
+<div id="schedule-table">
+  {% include "partials/schedule_table.html" %}
+</div>
+{% endblock %}

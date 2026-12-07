@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}操作日志{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>操作日志</h1><div class="sub">只追加；审计员可查询，不可修改</div></div></div>
+<form class="filter-bar row g-2 align-items-end" method="get" action="/audit/logs">
+  <div class="col-md-3"><label class="form-label" for="module">模块</label>
+    <select class="form-select form-select-sm" id="module" name="module">
+      <option value="">全部</option>
+      {% for m in ['auth','grade','enroll','approval','academic','nlq','http'] %}<option value="{{ m }}" {{ 'selected' if module == m }}>{{ m }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-3"><label class="form-label" for="result">结果</label>
+    <select class="form-select form-select-sm" id="result" name="result">
+      <option value="">全部</option>
+      <option value="成功" {{ 'selected' if result == '成功' }}>成功</option>
+      <option value="失败" {{ 'selected' if result == '失败' }}>失败</option>
+    </select></div>
+  <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">查询</button></div>
+</form>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">操作日志</caption>
+    <thead><tr><th>时间</th><th>账号</th><th>姓名</th><th>模块</th><th>动作</th><th>目标</th><th>结果</th><th>耗时</th><th>请求ID</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="small">{{ r.时间|dt }}</td><td>{{ r.用户名 or '-' }}</td><td>{{ r.姓名 or '-' }}</td>
+        <td><span class="badge badge-status badge-soft-info">{{ r.模块 }}</span></td>
+        <td>{{ r.动作 }}</td><td class="text-muted small">{{ r.目标表 or '' }} {{ r.目标键 or '' }}</td>
+        <td>{{ badge(r.结果) }}</td><td>{{ r.耗时毫秒 if r.耗时毫秒 is not none else '-' }} ms</td>
+        <td class="text-muted small">{{ r.请求ID or '-' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="9"><div class="empty">没有日志</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="text-muted small mt-2">共 {{ total }} 条（显示前 100 条）</div>
+{% endblock %}

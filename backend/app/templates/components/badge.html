@@ -1,0 +1,10 @@
+{% macro badge(status) -%}
+  {% set text = status or '未录入' %}
+  {% set cls = 'badge-soft-muted' %}
+  {% if text in ('可选', '已发布', '正常', '在读', '有效', '成功', '已通过', '在修') %}{% set cls = 'badge-soft-success' %}
+  {% elif text in ('待审批', '待教师审核', '待教务审核', '待审核', '进行中', '未开始', '草稿') %}{% set cls = 'badge-soft-warning' %}
+  {% elif text in ('已驳回', '已退回', '停用', '失败', '已退', '已解除', '锁定', '退学') %}{% set cls = 'badge-soft-danger' %}
+  {% elif text in ('已选', '已修', '已结课', '已停开', '转交') %}{% set cls = 'badge-soft-info' %}
+  {% endif %}
+  <span class="badge badge-status {{ cls }}">{{ text }}</span>
+{%- endmacro %}

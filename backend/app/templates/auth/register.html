@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学生注册 · 课程管理系统</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  <main class="login-wrap">
+    <div class="login-card">
+      <h1>学生注册</h1>
+      <p class="text-muted mb-4">需与教务系统中的学号、姓名一致；提交后由教务审核</p>
+      {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+      {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+      {% if not success %}
+      <form method="post" action="/register">
+        <div class="row g-2">
+          <div class="col-12"><label class="form-label" for="student_id">学号</label>
+            <input class="form-control" id="student_id" name="student_id" maxlength="10" value="{{ student_id or '' }}" required></div>
+          <div class="col-12"><label class="form-label" for="name">姓名</label>
+            <input class="form-control" id="name" name="name" maxlength="30" value="{{ name or '' }}" required></div>
+          <div class="col-12"><label class="form-label" for="username">登录用户名</label>
+            <input class="form-control" id="username" name="username" maxlength="40" value="{{ username or '' }}" required></div>
+          <div class="col-12"><label class="form-label" for="password">密码</label>
+            <input class="form-control" id="password" name="password" type="password" minlength="10" required></div>
+          <div class="col-12"><label class="form-label" for="confirm">确认密码</label>
+            <input class="form-control" id="confirm" name="confirm" type="password" minlength="10" required></div>
+          <div class="col-12 mt-2"><button class="btn btn-brand w-100" type="submit">提交注册</button></div>
+        </div>
+      </form>
+      {% endif %}
+      <div class="text-center mt-3"><a href="/login">返回登录</a></div>
+    </div>
+  </main>
+</body>
+</html>

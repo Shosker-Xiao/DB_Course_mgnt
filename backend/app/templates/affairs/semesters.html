@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}学期管理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>学期管理</h1><div class="sub">当前学期唯一；选课窗口决定学生能否选/退课</div></div></div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="table-wrap">
+      <table class="table table-hover align-middle mb-0">
+        <caption class="visually-hidden">学期列表</caption>
+        <thead><tr><th>学期号</th><th>学年</th><th>序</th><th>选课窗口</th><th>教学周</th><th>状态</th><th>当前</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for s in rows %}
+          <tr>
+            <td><strong>{{ s.学期号 }}</strong></td><td>{{ s.学年 }}</td><td>{{ s.学期序 }}</td>
+            <td class="small">{{ s.选课开始|dt('%Y-%m-%d') }} ~ {{ s.选课结束|dt('%Y-%m-%d') }}</td>
+            <td class="small">{{ s.教学开始|dt('%Y-%m-%d') }} ~ {{ s.教学结束|dt('%Y-%m-%d') }}</td>
+            <td>{{ badge(s.状态) }}</td>
+            <td>{% if s.是否当前 %}<span class="badge badge-status badge-soft-success">当前</span>{% else %}-{% endif %}</td>
+            <td>{% if not s.是否当前 %}
+              <form method="post" action="/affairs/semesters/{{ s.学期号 }}/current">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-sm btn-outline-primary" type="submit">设为当前</button>
+              </form>
+            {% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header">新建学期</div><div class="card-body">
+      <form method="post" action="/affairs/semesters" class="row g-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="col-7"><label class="form-label" for="semester_id">学期号</label><input class="form-control form-control-sm" id="semester_id" name="semester_id" placeholder="2027-2028-1" maxlength="11" required></div>
+        <div class="col-5"><label class="form-label" for="year">学年</label><input class="form-control form-control-sm" id="year" name="year" placeholder="2027-2028" maxlength="9" required></div>
+        <div class="col-4"><label class="form-label" for="term">学期序</label><select class="form-select form-select-sm" id="term" name="term"><option>1</option><option>2</option><option>3</option></select></div>
+        <div class="col-8"><label class="form-label" for="enroll_start">选课开始</label><input class="form-control form-control-sm" id="enroll_start" name="enroll_start" type="datetime-local" required></div>
+        <div class="col-8 offset-4"><label class="form-label" for="enroll_end">选课结束</label><input class="form-control form-control-sm" id="enroll_end" name="enroll_end" type="datetime-local" required></div>
+        <div class="col-6"><label class="form-label" for="teach_start">教学开始</label><input class="form-control form-control-sm" id="teach_start" name="teach_start" type="date" required></div>
+        <div class="col-6"><label class="form-label" for="teach_end">教学结束</label><input class="form-control form-control-sm" id="teach_end" name="teach_end" type="date" required></div>
+        <div class="col-12 mt-2"><button class="btn btn-brand btn-sm w-100" type="submit">创建</button></div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

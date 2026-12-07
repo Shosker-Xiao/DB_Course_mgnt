@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}审批中心{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>审批中心</h1><div class="sub">开课、成绩发布、特殊选课、成绩更正 · 四眼原则：不能审批自己提交的单据</div></div>
+  <span class="badge badge-status badge-soft-warning">待办 {{ total }}</span>
+</div>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">待审批单据</caption>
+    <thead><tr><th>#</th><th>类型</th><th>业务键</th><th>提交人</th><th>摘要</th><th>提交时间</th><th>节点</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td>{{ a.approval_id }}</td>
+        <td><span class="badge badge-status badge-soft-info">{{ a.business_type }}</span></td>
+        <td class="text-muted">{{ a.business_key }}</td><td>{{ a.submitter }}</td>
+        <td>{{ a.summary }}</td><td>{{ a.submitted_at|dt }}</td><td>{{ a.node }}</td>
+        <td><a class="btn btn-sm btn-brand" href="/affairs/approvals/{{ a.approval_id }}">查看</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8"><div class="empty">暂无待办</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

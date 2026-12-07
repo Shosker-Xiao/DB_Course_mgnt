@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}个人中心{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>个人中心</h1><div class="sub">会话、角色与密码管理；改密后所有会话失效</div></div></div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header">账号信息</div><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">账号</dt><dd class="col-sm-8">{{ me.username }}</dd>
+        <dt class="col-sm-4">姓名</dt><dd class="col-sm-8">{{ me.name }}</dd>
+        <dt class="col-sm-4">当前角色</dt><dd class="col-sm-8">{{ role_label(me.current_role) }}</dd>
+        <dt class="col-sm-4">已授予角色</dt><dd class="col-sm-8">{{ me.roles|join('、') }}</dd>
+        <dt class="col-sm-4">学号</dt><dd class="col-sm-8">{{ me.student_id or '-' }}</dd>
+        <dt class="col-sm-4">工号</dt><dd class="col-sm-8">{{ me.teacher_id or '-' }}</dd>
+        <dt class="col-sm-4">教务号</dt><dd class="col-sm-8">{{ me.staff_id or '-' }}</dd>
+      </dl>
+    </div></div>
+
+    {% if me.roles|length > 1 %}
+    <div class="card mt-3"><div class="card-header">切换角色</div><div class="card-body">
+      <form method="post" action="/profile/role" class="d-flex gap-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <select class="form-select form-select-sm" name="role">
+          {% for r in me.roles %}<option value="{{ r }}" {{ 'selected' if r == me.current_role }}>{{ role_label(r) }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-brand btn-sm" type="submit">切换</button>
+      </form>
+      <div class="small text-muted mt-2">切换后权限立即按新角色生效，数据域不变。</div>
+    </div></div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header">修改密码</div><div class="card-body">
+      <form method="post" action="/profile/password" class="row g-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="col-12"><label class="form-label" for="old_password">原密码</label>
+          <input class="form-control" id="old_password" name="old_password" type="password" required autocomplete="current-password"></div>
+        <div class="col-12"><label class="form-label" for="new_password">新密码</label>
+          <input class="form-control" id="new_password" name="new_password" type="password" minlength="10" required autocomplete="new-password">
+          <div class="form-text">至少 10 位，含字母与数字，不能与用户名相同。</div></div>
+        <div class="col-12"><button class="btn btn-brand" type="submit">修改并退出登录</button></div>
+      </form>
+    </div></div>
+
+    <div class="card mt-3"><div class="card-header">当前权限</div><div class="card-body">
+      {% for p in me.permissions %}<span class="badge badge-status badge-soft-info me-1 mb-1">{{ p }}</span>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

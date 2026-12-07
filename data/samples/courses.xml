@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<courses>
+  <course code="CS000001" name="程序设计基础" credit="2.5" hours="32" nature="必修" college="C001"/>
+  <course code="CS000006" name="数据库系统原理" credit="3.0" hours="48" nature="必修" college="C001"/>
+  <course code="MA000001" name="数学分析" credit="4.0" hours="64" nature="必修" college="C002"/>
+</courses>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}智能助手{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>智能助手</h1><div class="sub">规则解析为主：提问 → DSL → 固定服务执行，不拼接 SQL</div></div></div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="post" action="/assistant/query" class="d-flex gap-2">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input class="form-control" id="nlq-text" name="text" value="{{ text or '' }}"
+             placeholder="例如：计算机学院这学期有哪些 3 学分的选修课" required maxlength="200">
+      <button class="btn btn-brand" type="submit">提问</button>
+    </form>
+    <div class="mt-3">
+      {% for e in examples %}
+        <span class="chip" data-fill="{{ e }}" data-target="#nlq-text">{{ e }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+
+{% if answer %}
+  {% if answer.intent == 'clarify' %}
+    <div class="card"><div class="card-body">
+      <div class="answer-interpretation mb-2">{{ answer.interpretation }}</div>
+      <div>你是想问：</div>
+      {% for s in answer.suggestions %}<span class="chip">{{ s }}</span>{% endfor %}
+    </div></div>
+  {% else %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="answer-interpretation mb-3">我理解为：{{ answer.interpretation }}</div>
+        {% if answer.rows %}
+        <div class="table-wrap"><table class="table table-hover mb-0">
+          <thead><tr>{% for c in answer.columns %}<th>{{ c.title }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in answer.rows %}
+            <tr>{% for c in answer.columns %}<td>{{ row.get(c.key) if row.get(c.key) is not none else '-' }}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table></div>
+        {% else %}<div class="empty">没有查到结果</div>{% endif %}
+        <div class="d-flex justify-content-between mt-2">
+          <span class="text-muted small">共 {{ answer.total }} 条 · 意图 {{ answer.intent }}</span>
+          <button class="btn btn-sm btn-outline-secondary" type="button"
+                  onclick="document.getElementById('plan-panel').classList.toggle('d-none')">查看解析 DSL</button>
+        </div>
+        <div id="plan-panel" class="plan-panel mt-2 d-none"><pre class="mb-0">{{ answer.plan|tojson(indent=2) }}</pre></div>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

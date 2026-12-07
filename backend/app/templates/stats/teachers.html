@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}教师工作量{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>教师工作量</h1><div class="sub">按学期统计教学班数与选课学生数</div></div></div>
+<form class="filter-bar row g-2 align-items-end" method="get" action="/stats/teachers">
+  <div class="col-md-4"><label class="form-label" for="semester">学期</label>
+    <select class="form-select form-select-sm" id="semester" name="semester">
+      {% for s in semesters %}<option value="{{ s.学期号 }}" {{ 'selected' if s.学期号 == semester }}>{{ s.学期号 }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">查询</button></div>
+</form>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">教师工作量</caption>
+    <thead><tr><th>工号</th><th>教师</th><th>学院</th><th>教学班数</th><th>学生数</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="text-muted">{{ r.teacher_id }}</td><td>{{ r.teacher_name }}</td><td>{{ r.college }}</td>
+        <td>{{ r.section_count }}</td><td>{{ r.student_count }}</td></tr>
+    {% else %}<tr><td colspan="5"><div class="empty">暂无数据</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

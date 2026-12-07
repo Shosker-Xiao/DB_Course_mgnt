@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}选课{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>选课</h1><div class="sub">当前学期：{{ current or '-' }} · 选课窗口内可退选</div></div>
+  <a class="btn btn-outline-secondary btn-sm" href="/student/schedule">查看课表</a>
+</div>
+
+<form class="filter-bar row g-2 align-items-end" method="get" action="/student/courses" id="course-filters">
+  <div class="col-md-3">
+    <label class="form-label" for="semester">学期</label>
+    <select class="form-select form-select-sm" id="semester" name="semester">
+      {% for s in semesters %}<option value="{{ s.学期号 }}" {{ 'selected' if s.学期号 == semester }}>{{ s.学期号 }}{{ '（当前）' if s.是否当前 }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="nature">课程性质</label>
+    <select class="form-select form-select-sm" id="nature" name="nature">
+      <option value="">全部</option>
+      {% for n in ['必修','选修','通识'] %}<option value="{{ n }}" {{ 'selected' if nature == n }}>{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="keyword">课程 / 教师</label>
+    <input class="form-control form-control-sm" id="keyword" name="keyword" value="{{ keyword }}" placeholder="例如：数据库">
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button class="btn btn-brand btn-sm" type="submit">筛选</button>
+    <a class="btn btn-outline-secondary btn-sm" href="/student/courses">重置</a>
+  </div>
+</form>
+
+<div id="course-table">
+  {% include "partials/course_table.html" %}
+</div>
+{% endblock %}

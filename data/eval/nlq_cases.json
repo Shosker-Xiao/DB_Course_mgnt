@@ -1,0 +1,22 @@
+[
+  {"text": "计算机学院这学期有哪些3学分的选修课", "intent": "course_search"},
+  {"text": "数学学院有哪些必修课", "intent": "course_search"},
+  {"text": "查询计算机网络课程", "intent": "course_search"},
+  {"text": "计算机学院这学期有哪些课", "intent": "course_search"},
+  {"text": "数据结构和操作系统哪个给分高", "intent": "course_compare"},
+  {"text": "比较数据库原理和操作系统", "intent": "course_compare"},
+  {"text": "我上学期绩点多少", "intent": "my_grades"},
+  {"text": "我的成绩单", "intent": "my_grades"},
+  {"text": "我的绩点", "intent": "my_grades"},
+  {"text": "我周三有哪些课", "intent": "my_schedule"},
+  {"text": "我周一有课吗", "intent": "my_schedule"},
+  {"text": "周五课表", "intent": "my_schedule"},
+  {"text": "数据库系统原理1班有多少人", "intent": "section_roster"},
+  {"text": "数据库系统原理的名单", "intent": "section_roster"},
+  {"text": "张老师这学期带了几门课", "intent": "teacher_workload"},
+  {"text": "教师工作量", "intent": "teacher_workload"},
+  {"text": "各学院平均分排名", "intent": "stats_college"},
+  {"text": "学院统计平均分", "intent": "stats_college"},
+  {"text": "有什么适合我的选修课", "intent": "recommend"},
+  {"text": "推荐几门选修课", "intent": "recommend"}
+]

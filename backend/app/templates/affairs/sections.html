@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}教学班管理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>教学班管理</h1><div class="sub">审批通过的开课申请会变为“可选”；可指派/更换主讲教师</div></div></div>
+<form class="filter-bar row g-2 align-items-end" method="get" action="/affairs/sections">
+  <div class="col-md-4"><label class="form-label" for="semester">学期</label>
+    <select class="form-select form-select-sm" id="semester" name="semester">
+      {% for s in semesters %}<option value="{{ s.学期号 }}" {{ 'selected' if s.学期号 == semester }}>{{ s.学期号 }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-3"><label class="form-label" for="status">状态</label>
+    <select class="form-select form-select-sm" id="status" name="status">
+      <option value="">全部</option>
+      {% for st in ['草稿','待审批','已驳回','可选','已停开','已结课'] %}<option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">筛选</button></div>
+</form>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">教学班列表</caption>
+    <thead><tr><th>#</th><th>课程</th><th>时间</th><th>地点</th><th>人数</th><th>教师</th><th>状态</th><th>指派教师</th></tr></thead>
+    <tbody>
+    {% for s in rows %}
+      <tr>
+        <td>{{ s.教学班号 }}</td>
+        <td><strong>{{ s.课程名 }}</strong><div class="small text-muted">{{ s.课程号 }} · {{ s.学分 }} 学分 · {{ s.班序 }} 班</div></td>
+        <td>{{ s.上课时间 }}</td><td>{{ s.上课地点 }}</td><td>{{ s.已选人数 }}/{{ s.容量 }}</td>
+        <td>{{ s.教师姓名 or '待指派' }}</td><td>{{ badge(s.状态) }}</td>
+        <td>
+          <form method="post" action="/affairs/sections/{{ s.教学班号 }}/teacher" class="d-flex gap-1">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <select class="form-select form-select-sm" name="teacher_id" style="min-width: 150px">
+              {% for t in teachers %}<option value="{{ t.工号 }}" {{ 'selected' if t.工号 == s.主讲工号 }}>{{ t.姓名 }}（{{ t.学院名 }}）</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-outline-primary" type="submit">指派</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="8"><div class="empty">没有教学班</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="text-muted small mt-2">共 {{ total }} 个教学班</div>
+{% endblock %}

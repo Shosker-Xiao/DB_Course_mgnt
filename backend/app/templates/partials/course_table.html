@@ -1,0 +1,60 @@
+{% from "components/badge.html" import badge %}
+{% if message %}<div class="alert alert-success py-2">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">可选教学班</caption>
+    <thead>
+      <tr>
+        <th>课程号</th><th>课程名</th><th>学分</th><th>性质</th><th>学院</th>
+        <th>教师</th><th>上课时间</th><th>地点</th><th>余量</th><th>状态</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in sections %}
+      <tr>
+        <td class="text-muted">{{ s.课程号 }}</td>
+        <td><strong>{{ s.课程名 }}</strong>{% if s.班序 > 1 %}<span class="text-muted">（{{ s.班序 }} 班）</span>{% endif %}</td>
+        <td>{{ s.学分 }}</td><td>{{ s.课程性质 }}</td><td>{{ s.学院名 }}</td>
+        <td>{{ s.教师姓名 or '待指派' }}</td><td>{{ s.上课时间 }}</td><td>{{ s.上课地点 }}</td>
+        <td>{{ s.剩余 }} / {{ s.容量 }}</td>
+        <td>{{ badge(s.状态) }}{% if s.冲突 %}<span class="badge badge-status badge-soft-danger ms-1">冲突</span>{% endif %}</td>
+        <td>
+          {% if s.已选 %}
+            <span class="text-success small">已选</span>
+          {% elif s.剩余 <= 0 %}
+            <span class="text-muted small">已满</span>
+          {% else %}
+            <form hx-post="/student/courses/select" hx-target="#course-table" hx-swap="innerHTML" class="d-inline">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="section_id" value="{{ s.教学班号 }}">
+              <input type="hidden" name="semester" value="{{ semester }}">
+              <input type="hidden" name="keyword" value="{{ keyword }}">
+              <input type="hidden" name="nature" value="{{ nature }}">
+              <input type="hidden" name="page" value="{{ page }}">
+              <button class="btn btn-sm btn-brand" type="submit" {{ 'disabled' if s.冲突 }}>选课</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="11"><div class="empty">没有符合条件的教学班</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% set query = 'semester=' ~ (semester|urlencode) ~ '&keyword=' ~ (keyword|urlencode) ~ '&nature=' ~ (nature|urlencode) %}
+<nav class="d-flex justify-content-between align-items-center mt-2" aria-label="分页">
+  <span class="text-muted small">共 {{ total }} 个教学班 · 第 {{ page }} / {{ pages or 1 }} 页</span>
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item {{ 'disabled' if page <= 1 }}">
+      <a class="page-link" href="/student/courses?page={{ page - 1 }}&{{ query }}">上一页</a>
+    </li>
+    {% for p in range(1, (pages or 1) + 1) if p >= page - 2 and p <= page + 2 %}
+      <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="/student/courses?page={{ p }}&{{ query }}">{{ p }}</a></li>
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if page >= (pages or 1) }}">
+      <a class="page-link" href="/student/courses?page={{ page + 1 }}&{{ query }}">下一页</a>
+    </li>
+  </ul>
+</nav>

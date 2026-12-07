@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}审批详情{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>审批单 #{{ data.approval_id }}</h1><div class="sub">{{ data.business_type }} · {{ data.submitter }} 提交于 {{ data.submitted_at|dt }}</div></div>
+  <a class="btn btn-outline-secondary btn-sm" href="/affairs/approvals">返回待办</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">单据信息</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">状态</dt><dd class="col-sm-9">{{ badge(data.status) }}</dd>
+          <dt class="col-sm-3">当前节点</dt><dd class="col-sm-9">{{ data.node }}</dd>
+          <dt class="col-sm-3">业务键</dt><dd class="col-sm-9">{{ data.business_key }}</dd>
+          <dt class="col-sm-3">摘要</dt><dd class="col-sm-9">{{ data.summary or '-' }}</dd>
+          <dt class="col-sm-3">完成时间</dt><dd class="col-sm-9">{{ data.finished_at|dt }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if data.business %}
+    <div class="card mt-3">
+      <div class="card-header">业务内容</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+        {% for k, v in data.business.items() %}
+          <dt class="col-sm-3">{{ k }}</dt><dd class="col-sm-9">{{ v if v is not none else '-' }}</dd>
+        {% endfor %}
+        </dl>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if data.status == '待审批' and actor.current_role in ('affairs', 'sysadmin') %}
+    <div class="card mt-3">
+      <div class="card-header">审批操作</div>
+      <div class="card-body">
+        <form method="post" action="/affairs/approvals/{{ data.approval_id }}/action" class="row g-2">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="col-12"><label class="form-label" for="comment">意见</label>
+            <textarea class="form-control" id="comment" name="comment" rows="2" maxlength="200" placeholder="同意 / 退回原因"></textarea></div>
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-success" name="action" value="approve" type="submit">通过</button>
+            <button class="btn btn-outline-danger" name="action" value="reject" type="submit">驳回</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">审批轨迹</div>
+      <div class="card-body">
+        <ul class="timeline">
+        {% for l in data.timeline %}
+          <li><span class="dot"></span>
+            <div><strong>{{ l.node }}</strong> · {{ l.actor }} · {{ l.action }}</div>
+            <div class="time">{{ l.at|dt }}</div>
+            {% if l.comment %}<div class="small mt-1">{{ l.comment }}</div>{% endif %}
+          </li>
+        {% else %}
+          <li class="text-muted">暂无审批记录</li>
+        {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

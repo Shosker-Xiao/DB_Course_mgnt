@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}全局检索{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>全局检索</h1><div class="sub">多条件筛选 + 课程对比；排序字段走白名单</div></div></div>
+<form class="filter-bar row g-2 align-items-end" method="get" action="/search">
+  <div class="col-md-4"><label class="form-label" for="keyword">关键词</label>
+    <input class="form-control form-control-sm" id="keyword" name="keyword" value="{{ keyword }}" placeholder="课程名 / 课程号 / 教师"></div>
+  <div class="col-md-3"><label class="form-label" for="college">学院</label>
+    <select class="form-select form-select-sm" id="college" name="college">
+      <option value="">全部</option>
+      {% for c in colleges %}<option value="{{ c.学院号 }}" {{ 'selected' if c.学院号 == college }}>{{ c.学院名 }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-2"><label class="form-label" for="nature">性质</label>
+    <select class="form-select form-select-sm" id="nature" name="nature">
+      <option value="">全部</option>{% for n in ['必修','选修','通识'] %}<option value="{{ n }}" {{ 'selected' if nature == n }}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">检索</button></div>
+</form>
+
+{% if rows %}
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">检索结果</caption>
+    <thead><tr><th>课程号</th><th>课程名</th><th>学分</th><th>性质</th><th>学院</th><th>选课人数</th><th>平均分</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="text-muted">{{ r.课程号 }}</td><td><strong>{{ r.课程名 }}</strong></td>
+        <td>{{ r.学分 }}</td><td>{{ r.课程性质 }}</td><td>{{ r.开课学院 }}</td>
+        <td>{{ r.选课人数 }}</td><td>{{ r.平均分 if r.平均分 is not none else '-' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="text-muted small mt-2">共 {{ total }} 门课程</div>
+{% endif %}
+
+<div class="card mt-3"><div class="card-header">课程对比</div><div class="card-body">
+  <form class="row g-2 align-items-end" method="get" action="/search/compare">
+    <div class="col-md-8"><label class="form-label" for="course_ids">课程号（逗号分隔，最多 5 门）</label>
+      <input class="form-control form-control-sm" id="course_ids" name="course_ids" placeholder="CS000006,CS000004"></div>
+    <div class="col-md-4"><button class="btn btn-outline-primary btn-sm" type="submit">对比</button></div>
+  </form>
+  {% if compare_rows %}
+  <div class="table-wrap mt-3"><table class="table table-hover mb-0">
+    <thead><tr><th>课程号</th><th>课程名</th><th>学分</th><th>学院</th><th>选课人数</th><th>平均分</th><th>及格率</th></tr></thead>
+    <tbody>{% for r in compare_rows %}<tr><td>{{ r.course_id }}</td><td>{{ r.course_name }}</td><td>{{ r.credit }}</td>
+      <td>{{ r.college }}</td><td>{{ r.enroll_count }}</td><td>{{ r.avg_score or '-' }}</td><td>{{ r.pass_rate or '-' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div></div>
+{% endblock %}
