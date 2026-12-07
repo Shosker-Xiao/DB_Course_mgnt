@@ -7,6 +7,7 @@ from urllib.parse import quote
 import anyio
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -86,8 +87,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 def create_app() -> FastAPI:
     setup_logging()
     app = FastAPI(title="课程管理系统", version="2.0.0",
-                  docs_url="/api/docs", openapi_url="/api/openapi.json",
-                  redoc_url="/api/redoc")
+                  docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
 
     @app.middleware("http")
     async def audit_middleware(request: Request, call_next):
@@ -119,6 +119,27 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["健康检查"])
     def health():
         return {"status": "ok", "name": settings.app_name}
+
+    # 文档页面使用本地 vendored 资源，避免离线/内网环境下 CDN 证书失败导致白屏。
+    @app.get("/api/docs", include_in_schema=False)
+    def swagger_docs():
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url or "/api/openapi.json",
+            title=f"{app.title} - Swagger UI",
+            swagger_js_url="/static/vendor/swagger/swagger-ui-bundle.js",
+            swagger_css_url="/static/vendor/swagger/swagger-ui.css",
+            swagger_favicon_url="/static/vendor/swagger/favicon-32x32.png",
+        )
+
+    @app.get("/api/redoc", include_in_schema=False)
+    def redoc_docs():
+        return get_redoc_html(
+            openapi_url=app.openapi_url or "/api/openapi.json",
+            title=f"{app.title} - ReDoc",
+            redoc_js_url="/static/vendor/redoc/redoc.standalone.js",
+            redoc_favicon_url="/static/vendor/redoc/favicon-32x32.png",
+            with_google_fonts=False,
+        )
 
     @app.get("/health/ready", tags=["健康检查"])
     def ready():

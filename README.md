@@ -65,7 +65,7 @@ docker ps --filter name=coursemgr-sql
 .\tasks.cmd run
 ```
 
-浏览器访问 <http://127.0.0.1:8000>，接口文档 <http://127.0.0.1:8000/api/docs>。
+浏览器访问 <http://127.0.0.1:8000>，接口文档 <http://127.0.0.1:8000/api/docs>（Swagger UI 与 ReDoc 资源已本地化到 `backend/app/static/vendor`，不依赖外网 CDN，内网/离线可用）。
 
 ### 1.7 演示账号
 
