@@ -22,3 +22,12 @@ class AuditService:
         actor.require("audit.view")
         with uow(actor) as conn:
             return repo.stats(conn, days)
+
+    def login_logs(self, actor: Actor, *, username: str | None, result: str | None,
+                   start: datetime | None, end: datetime | None,
+                   page: int, page_size: int):
+        actor.require("audit.view")
+        with uow(actor) as conn:
+            rows, total = repo.login_logs(conn, username=username, result=result,
+                                          start=start, end=end, page=page, size=page_size)
+        return rows, total

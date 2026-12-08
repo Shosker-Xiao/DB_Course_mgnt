@@ -5,7 +5,8 @@
     python scripts/seed_demo.py --students 2000 --enrollments 20000
 
 连接参数优先取环境变量 CM_DB_HOST / CM_DB_NAME / CM_DB_USER / CM_DB_PASSWORD。
-默认用 sa 执行种子（种子需要绕过 RLS 与登录上下文）。
+种子需要绕过 RLS 与登录上下文，建议用 sysadmin 权限执行：
+- 本机 SQL Server（Windows 集成认证）：`python scripts/seed_demo.py --user trusted`
 """
 from __future__ import annotations
 
@@ -29,15 +30,30 @@ def gpa(total: float) -> float:
     return 0.0
 
 
+def _env(key: str, default: str) -> str:
+    """读取环境变量；未设置才用默认值（空字符串是有效值：表示 Windows 集成认证）。"""
+    val = os.getenv(key)
+    return default if val is None else val
+
+
+def _flag(value: str, default: bool) -> bool:
+    return value.lower() in ("1", "true", "yes", "on") if value else default
+
+
 def connect(args) -> pyodbc.Connection:
-    server = args.host or os.getenv("CM_DB_HOST", "localhost,14330")
-    database = args.database or os.getenv("CM_DB_NAME", "CourseMgr")
-    user = args.user or os.getenv("CM_DB_USER", "sa")
-    password = args.password or os.getenv("CM_DB_PASSWORD", "CourseMgr!2026")
-    driver = os.getenv("CM_DB_DRIVER", "ODBC Driver 18 for SQL Server")
+    server = args.host or _env("CM_DB_HOST", "(local)")
+    database = args.database or _env("CM_DB_NAME", "CourseMgr")
+    user = args.user if args.user is not None else _env("CM_DB_USER", "sa")
+    password = args.password if args.password is not None else _env("CM_DB_PASSWORD", "CourseMgr!2026")
+    driver = _env("CM_DB_DRIVER", "ODBC Driver 18 for SQL Server")
+    encrypt = _flag(_env("CM_DB_ENCRYPT", "false"), False)
+    trust = _flag(_env("CM_DB_TRUST_CERT", "true"), True)
+    # 用户名传空字符串或 trusted/windows 表示使用 Windows 集成认证（sysadmin 可绕过 RLS）
+    auth = f"UID={user};PWD={password};" if user and user.lower() not in ("trusted", "windows") else "Trusted_Connection=yes;"
     conn_str = (
-        f"DRIVER={{{driver}}};SERVER={server};DATABASE={database};UID={user};PWD={password};"
-        "Encrypt=yes;TrustServerCertificate=yes;MARS_Connection=no;"
+        f"DRIVER={{{driver}}};SERVER={server};DATABASE={database};{auth}"
+        f"Encrypt={'yes' if encrypt else 'no'};TrustServerCertificate={'yes' if trust else 'no'};"
+        "MARS_Connection=no;"
     )
     conn = pyodbc.connect(conn_str, autocommit=False)
     conn.timeout = 120

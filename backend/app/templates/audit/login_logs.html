@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "components/badge.html" import badge %}
+{% block title %}登录日志{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>登录日志</h1><div class="sub">记录每次登录尝试：成功/失败、原因、IP、UA；审计员可查询，不可修改</div></div>
+</div>
+<form class="filter-bar row g-2 align-items-end" method="get" action="/audit/login-logs">
+  <div class="col-md-3"><label class="form-label" for="username">用户名</label>
+    <input class="form-control form-control-sm" id="username" name="username" value="{{ username }}" placeholder="模糊匹配"></div>
+  <div class="col-md-2"><label class="form-label" for="result">结果</label>
+    <select class="form-select form-select-sm" id="result" name="result">
+      <option value="">全部</option>
+      <option value="成功" {{ 'selected' if result == '成功' }}>成功</option>
+      <option value="失败" {{ 'selected' if result == '失败' }}>失败</option>
+    </select></div>
+  <div class="col-md-2"><label class="form-label" for="start">开始日期</label>
+    <input class="form-control form-control-sm" id="start" name="start" type="date" value="{{ start }}"></div>
+  <div class="col-md-2"><label class="form-label" for="end">结束日期</label>
+    <input class="form-control form-control-sm" id="end" name="end" type="date" value="{{ end }}"></div>
+  <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">查询</button></div>
+</form>
+<div class="table-wrap">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">登录日志</caption>
+    <thead><tr><th>时间</th><th>用户名</th><th>结果</th><th>原因</th><th>IP</th><th>UA</th><th>账号</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="small">{{ r.时间|dt }}</td><td>{{ r.用户名 }}</td>
+        <td>{{ badge(r.结果) }}</td><td class="text-muted small">{{ r.原因 or '-' }}</td>
+        <td class="text-muted small">{{ r.IP or '-' }}</td>
+        <td class="text-muted small" title="{{ r.UA or '' }}">{{ (r.UA or '-')|truncate(32) }}</td>
+        <td class="text-muted small">{{ r.账号号 or '-' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="7"><div class="empty">没有日志</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="d-flex justify-content-between align-items-center mt-2">
+  <div class="text-muted small">共 {{ total }} 条 · 第 {{ page }}/{{ pages if pages else 1 }} 页</div>
+  {% if pages > 1 %}
+  <div>
+    {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary me-1" href="/audit/login-logs?username={{ username }}&result={{ result }}&start={{ start }}&end={{ end }}&page={{ page - 1 }}">上一页</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-sm btn-outline-secondary" href="/audit/login-logs?username={{ username }}&result={{ result }}&start={{ start }}&end={{ end }}&page={{ page + 1 }}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -8,3 +8,4 @@ cookies.txt
 .ruff_cache/
 data/backup/
 !data/samples/
+*.egg-info/

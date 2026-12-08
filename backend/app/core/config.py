@@ -23,12 +23,12 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     cookie_domain: str | None = None
 
-    db_host: str = "localhost,14330"
+    db_host: str = "(local)"
     db_name: str = "CourseMgr"
     db_user: str = "app_svc"
     db_password: str = "AppSvc!2026"
     db_driver: str = "ODBC Driver 18 for SQL Server"
-    db_encrypt: bool = True
+    db_encrypt: bool = False
     db_trust_cert: bool = True
     db_pool_size: int = 10
     db_pool_timeout: int = 10

@@ -34,6 +34,7 @@
   {% if actor.current_role in ('auditor', 'sysadmin') %}
     <div class="nav-group">审计</div>
     {{ nav('/audit/logs', '操作日志', '☰') }}
+    {{ nav('/audit/login-logs', '登录日志', '◷') }}
     {{ nav('/audit/stats', '审计统计', '◔') }}
   {% endif %}
 

@@ -14,15 +14,16 @@
 | 组件 | 本机实际使用 | 说明 |
 |---|---|---|
 | Windows | Windows 11 + PowerShell 5.1 | 应用运行在 Windows |
-| Docker Desktop | Docker 29.x | SQL Server 跑在容器里，不额外占用 WSL 内存 |
-| SQL Server | 2025 Developer（容器 `mcr.microsoft.com/mssql/server:latest`） | 宿主端口 `14330`（避开本机 SQL Server 的 `1433`） |
-| Python | 3.13.3（`.venv`） | 方案写 3.12，3.13 兼容 |
+| SQL Server | 2025 Developer（Windows 服务 `MSSQLSERVER`） | 混合认证，应用经共享内存 `(local)` 连接 |
+| Python | 3.13.x（`.venv`） | 方案写 3.12，3.13 兼容 |
 | ODBC | ODBC Driver 18 for SQL Server | Windows 已安装 |
+
+> 数据库默认使用**本机 SQL Server 服务**（共享内存连接，`(local)` 仅限本机进程访问，不暴露端口）。
 
 ### 1.2 Python 环境
 
 ```powershell
-py -3.13 -m venv .venv
+py -3.13 -m venv .venv        # 或 C:\Users\<你>\miniconda3\python.exe -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 copy .env.example .env
 # 编辑 .env，至少设置 CM_SECRET_KEY（64 字节随机串）
@@ -34,14 +35,14 @@ copy .env.example .env
 
 ### 1.3 启动数据库
 
+确认 Windows 服务 `MSSQLSERVER` 处于运行状态（本机已配置为自动启动）：
+
 ```powershell
-docker compose -f deploy/docker-compose.yml up -d
-docker ps --filter name=coursemgr-sql
+Get-Service MSSQLSERVER
 ```
 
-容器参数：`SA` 密码 `CourseMgr!2026`，数据卷 `mssql-data`，健康检查 `sqlcmd SELECT 1`。
-
-> 容器映射到宿主 **`14330`**（不是 1433）：本机可能已有 Windows SQL Server 服务占用 `1433`，两者密码不同。用客户端连接时请写 `-S localhost,14330`，应用配置 `CM_DB_HOST=localhost,14330`。
+`tasks.ps1` 用 Windows 集成认证（当前 Windows 账号是本机 SQL Server 的 sysadmin）执行建库与种子；
+应用用 `app_svc` 登录（`07_security.sql` 创建，密码 `AppSvc!2026`，受 RLS/最小权限约束）。
 
 ### 1.4 初始化数据库
 
@@ -49,7 +50,7 @@ docker ps --filter name=coursemgr-sql
 .\tasks.cmd db:init
 ```
 
-执行顺序：`00_database` → `01_tables`（23 表）→ `02_constraints_indexes` → `03_views`（8）→ `04_functions`（8）→ `05_procedures/*`（24 个过程）→ `06_triggers`（7）→ `07_security`（登录、角色、RLS）→ `08_seed_base`（5 学院 / 20 专业 / 80 班 / 150 教师 / 300 课程 / 6 学期 / 6 演示账号）。
+执行顺序：`00_database` → `01_tables`（23 表）→ `02_constraints_indexes` → `03_views`（8）→ `04_functions`（8）→ `05_procedures/*`（25 个过程）→ `06_triggers`（7）→ `07_security`（登录、角色、RLS）→ `08_seed_base`（5 学院 / 20 专业 / 80 班 / 150 教师 / 300 课程 / 6 学期 / 6 演示账号）。
 
 ### 1.5 生成演示数据
 
@@ -57,7 +58,8 @@ docker ps --filter name=coursemgr-sql
 .\tasks.cmd seed
 ```
 
-生成约 **2000 学生、1200 教学班、20000 选课、14499 成绩**，并把 4 类审批都做成待办/历史样例。
+生成约 **2000 学生、1200 教学班、20000 选课、14500 成绩**，并把 4 类审批都做成待办/历史样例。
+种子以 Windows 集成认证执行（sysadmin 可绕过 RLS 直接写成绩）。
 
 ### 1.6 启动 Web
 
@@ -97,8 +99,9 @@ docker ps --filter name=coursemgr-sql
 | 全局检索 / 对比 | `/search` | `GET /search`、`/search/compare` | `sp_SearchCourse` |
 | 自然语言查询 | `/assistant` | `POST /nlq/query` | 规则解析 → DSL → 固定服务 |
 | 推荐 | `/student/recommend` | `GET /me/recommendations` | `sp_RecommendCourses` |
-| 学生导入 / 导出 | `/affairs/students` | `POST /imports/students`、`GET /exports/*` | `sp_ImportStudents`、openpyxl、python-docx |
-| 审计 | `/audit/logs`、`/audit/stats` | `GET /audit/logs`、`/audit/stats` | `sp_AuditQuery`、`vw_AuditTrail`、触发器 |
+| 学生导入 / 导出（Excel） | `/affairs/students` | `POST /imports/students`、`GET /exports/*` | `sp_ImportStudents`、openpyxl |
+| 课程导入 / 导出（XML） | `/affairs/courses` | `POST /imports/courses`、`GET /exports/courses` | `sp_ImportCourses`、lxml |
+| 审计（操作日志 / 登录日志 / 统计） | `/audit/logs`、`/audit/login-logs`、`/audit/stats` | `GET /audit/logs`、`GET /audit/login-logs`、`GET /audit/stats` | `sp_AuditQuery`、`vw_AuditTrail`、触发器 |
 | 账号 / 角色 | `/admin/users`、`/admin/roles` | `/admin/*` | 账号、角色、权限表 |
 
 ---
@@ -129,7 +132,7 @@ course-mgmt/
 │     └─ concurrency/                # 选课不超卖
 ├─ db/
 │  ├─ 00_database.sql … 07_security.sql
-│  ├─ 05_procedures/01_auth.sql … 07_recommend.sql
+│  ├─ 05_procedures/01_auth.sql … 08_transfer.sql
 │  ├─ 08_seed_base.sql
 │  ├─ 10_smoke_test.sql
 │  └─ rollback/
@@ -139,14 +142,14 @@ course-mgmt/
 │  ├─ bootstrap.ps1
 │  └─ eval_nlq.py                   # 规则解析评测（可选）
 ├─ data/
-│  ├─ samples/                      # 导入模板
+│  ├─ samples/                      # 导入模板（students.xlsx / courses.xml）
 │  └─ eval/nlq_cases.json
 ├─ docs/
 │  ├─ 02-接口说明.md
 │  ├─ 03-数据库对象手册.md
 │  ├─ 04-测试与评测说明.md
+│  ├─ 05-交付清单.md
 │  └─ adr/
-└─ deploy/docker-compose.yml
 ```
 
 ---
@@ -167,15 +170,16 @@ course-mgmt/
 ## 5. 测试与验收
 
 ```powershell
-.\tasks.cmd db:smoke        # 对象数量、函数、CHECK、触发器、RLS、满员拒绝
-.\tasks.cmd test            # pytest（25 条：单元/API/集成/并发）
+.\tasks.cmd seed
+.\tasks.cmd db:smoke        # 对象数量、函数、CHECK、触发器、RLS、满员拒绝（需先 seed，以 app_svc 执行）
+.\tasks.cmd test            # pytest（27 条：单元/API/集成/并发）
 python scripts\smoke_http.py  # 6 角色页面与接口冒烟（需先 run）
 ```
 
 本机实测结果：
 
-- `10_smoke_test.sql`：**全部通过**（23 表 / 8 视图 / 8+ 函数 / 24 过程 / 7 触发器；RLS 失败关闭；CHECK、四眼、成绩锁定、满员拒绝均生效）。
-- `pytest`：**25 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`）。
+- `10_smoke_test.sql`：**全部通过**（23 表 / 8 视图 / 8+ 函数 / 25 过程 / 7 触发器；RLS 失败关闭；CHECK、四眼、成绩锁定、满员拒绝均生效）。
+- `pytest`：**27 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`）。
 - `scripts/smoke_http.py`：**0 failures**（学生/助教/教师/教务/审计/管理员全部主要页面与接口 200）。
 - NLQ 规则引擎：8 类意图、示例问法均返回正确意图；低置信度返回候选意图。
 
@@ -195,9 +199,9 @@ CM_DB_PASSWORD=AppSvc!2026
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `CM_SECRET_KEY` | 无（必填） | 会话签名密钥 |
-| `CM_DB_HOST` | `localhost,14330` | 容器映射端口 |
+| `CM_DB_HOST` | `(local)` | 本机 SQL Server 共享内存 |
 | `CM_DB_USER` / `CM_DB_PASSWORD` | `app_svc` / `AppSvc!2026` | 应用登录 |
-| `CM_DB_ENCRYPT` / `CM_DB_TRUST_CERT` | `true` / `true` | 自签证书 |
+| `CM_DB_ENCRYPT` / `CM_DB_TRUST_CERT` | `false` / `true` | 共享内存连接无需加密 |
 | `CM_SESSION_TTL_MINUTES` | `480` | 会话有效期 |
 | `CM_COOKIE_SECURE` | `false` | HTTPS 时置 `true` |
 | `CM_NLQ_ENGINE` | `rule` | `rule` / `llm`（预留） |
@@ -209,10 +213,10 @@ CM_DB_PASSWORD=AppSvc!2026
 
 为如实反映交付物，列出与方案文档的差异与原因：
 
-1. **数据库运行方式**：本机 Windows 的 `MSSQLSERVER` 服务需要管理员权限才能启动，因此改用 Docker 容器运行 SQL Server 2025；应用在 Windows 上通过 ODBC 18 连接 `localhost,14330`。宿主机 `1433` 可能被本机 SQL Server 占用，所以容器映射到 `14330`，两套实例互不干扰。
+1. **数据库运行方式**：直接使用本机 Windows 服务 `MSSQLSERVER`（SQL Server 2025 Developer，混合认证）。应用与脚本经**共享内存** `(local)` 连接，无网络端口暴露、无证书配置。初始化/种子用 Windows 集成认证（sysadmin），应用登录用 `app_svc`（受 RLS 与最小权限约束）。
 2. **演示数据**：`09_seed_demo.sql` 改为 `scripts/seed_demo.py`（pyodbc 批量生成，支持 `--students/--enrollments` 参数与重复执行），规模与方案一致；`08_seed_base.sql` 仍为纯 SQL。
-3. **过程数量为 24**：在方案 22 个基础上增加 `sp_LoginResult`（应用层 argon2 校验后回写失败次数/锁定）与 `sp_SubmitScores`（批量提交教师审核）；`sp_AssignTA` 归入成绩文件。
-4. **学生导入用 JSON 行数组**：pyodbc 对表值参数（TVP）支持有限，`sp_ImportStudents` 入参改为 `@RowsJson NVARCHAR(MAX)`；逐行校验、有效行 upsert、错误行报告，业务语义不变。
+3. **过程数量为 25**：在方案 22 个基础上增加 `sp_LoginResult`（应用层 argon2 校验后回写失败次数/锁定）、`sp_SubmitScores`（批量提交教师审核）与 `sp_ImportCourses`（课程 XML 导入，行级校验 + upsert + 错误报告）；`sp_AssignTA` 归入成绩文件。
+4. **学生/课程导入用 JSON 行数组**：pyodbc 对表值参数（TVP）支持有限，`sp_ImportStudents`/`sp_ImportCourses` 入参改为 `@RowsJson/@CoursesJson NVARCHAR(MAX)`；逐行校验、有效行 upsert、错误行报告，业务语义不变。
 5. **`app_svc` 权限**：为保证课程/学期/教学班等通用 CRUD 可用，授予 `db_datareader/db_datawriter + EXECUTE`；同时建立 `db_student/db_teacher/db_ta/db_affairs/db_auditor` 外模式角色，演示视图列裁剪与最小权限。RLS 对 `成绩` 生效，应用每个请求设置会话上下文。
 6. **LLM 助手**：配置项与降级路径保留，默认 `rule`；未接入本地 Ollama 时不影响任何功能。
 7. **统计/推荐导出**：Word/Excel 实时生成，未做 ECharts 截图嵌入 Word（方案标注为可选）。
@@ -221,28 +225,22 @@ CM_DB_PASSWORD=AppSvc!2026
 
 ## 8. 常见环境问题（排查）
 
-### 8.1 `db:init` 报“用户 'sa' 登录失败”
+### 8.1 `db:init` 报“找不到或无法访问服务器 / 登录失败”
 
-原因几乎都是**连到了另一套 SQL Server**：本机 Windows 服务 `MSSQLSERVER` 占用了 `1433`，
-它的 `sa` 密码与项目容器不同。项目容器映射在 **`14330`**。
+按顺序排查：
 
 ```powershell
-# 1) 确认项目容器在运行且健康
-docker ps --filter name=coursemgr-sql
-# 应看到 0.0.0.0:14330->1433/tcp
-
-# 2) 直接验证容器 SA（注意是 14330）
-sqlcmd -S localhost,14330 -U sa -P 'CourseMgr!2026' -C -Q "SELECT 1"
-
-# 3) 如果容器退出了，重新拉起
-docker compose -f deploy/docker-compose.yml up -d
-docker logs --tail 30 coursemgr-sql
+# 1) 确认本机 SQL Server 服务在运行
+Get-Service MSSQLSERVER
+# 2) 确认共享内存可用（集成认证）
+sqlcmd -S (local) -E -C -Q "SELECT 1"
+# 3) 确认当前 Windows 账号是 sysadmin（db:init/seed 需要）
+sqlcmd -S (local) -E -C -Q "SELECT IS_SRVROLEMEMBER('sysadmin')"
 ```
 
-- 用 SSMS/DataGrip 连接时服务器写 `localhost,14330`，不要写 `localhost`（默认 1433）。
-- 确认 `.env` 中是 `CM_DB_HOST=localhost,14330`。
-- 若坚持使用 1433：需要管理员停止 Windows 服务 `MSSQLSERVER`，再把
-  `deploy/docker-compose.yml` 的端口改回 `"1433:1433"`，并同步 `.env`。
+- 服务未启动：`services.msc` 里启动 `SQL Server (MSSQLSERVER)`，或管理员下 `net start MSSQLSERVER`。
+- 不是 sysadmin：用 SSMS 以 sysadmin 登录，执行 `ALTER SERVER ROLE sysadmin ADD MEMBER [你的域名\用户名]`。
+- 若机器上只有命名实例（如 `MSSQLSERVER` 之外），可设置 `$env:CM_SQL_SERVER='(local)\实例名'` 后重试。
 
 ### 8.2 `tasks.ps1` 被系统禁止运行
 
@@ -270,21 +268,32 @@ Get-NetTCPConnection -LocalPort 8000 -State Listen
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8010
 ```
 
-### 8.4 Docker Desktop 未启动
+### 8.4 `.venv` 是别人机器拷来的，`python.exe` 打不开
 
-先启动 Docker Desktop，等待鲸鱼图标稳定，再执行：
+`.venv` 里的 `pyvenv.cfg` 指向原机器的 Python 路径，直接拷贝会失效。用本机 Python 重建：
 
 ```powershell
-docker info
-docker compose -f deploy/docker-compose.yml up -d
+Remove-Item -Recurse -Force .venv
+py -3.13 -m venv .venv                    # 或 C:\Users\<你>\miniconda3\python.exe -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
+
+### 8.5 SQL Server 服务启动
+
+```powershell
+Get-Service MSSQLSERVER
+# 管理员 PowerShell：
+Start-Service MSSQLSERVER
+```
+
+服务启动后重新执行 `.\tasks.cmd db:init`。
 
 ---
 
 ## 9. 文档索引
 
 - [接口说明](docs/02-接口说明.md)（含端点表、示例、错误码）
-- [数据库对象手册](docs/03-数据库对象手册.md)（23 表 / 8 视图 / 8 函数 / 24 过程 / 7 触发器）
+- [数据库对象手册](docs/03-数据库对象手册.md)（23 表 / 8 视图 / 8 函数 / 25 过程 / 7 触发器）
 - [测试与评测说明](docs/04-测试与评测说明.md)
 - [交付清单](docs/05-交付清单.md)
 - [ADR：不用 ORM](docs/adr/0001-no-orm.md) · [HTMX 而非 SPA](docs/adr/0002-htmx-over-spa.md) · [模糊查询 DSL](docs/adr/0003-dsl-for-fuzzy-query.md)

@@ -113,3 +113,74 @@ class TransferService:
 
     def template(self) -> bytes:
         return repo.template_xlsx()
+
+    # ---------- 课程 XML 导入 / 导出 ----------
+
+    COURSE_ATTRS = ("code", "name", "credit", "hours", "nature", "college")
+
+    def import_courses(self, actor: Actor, filename: str | None, data: bytes) -> dict:
+        actor.require("data.import")
+        if not filename or not filename.lower().endswith(".xml"):
+            raise AppError("VALIDATION_ERROR", 422, "只支持 .xml 文件")
+        if len(data) > settings.import_max_bytes:
+            raise AppError("IMPORT_TOO_LARGE", 413, "文件超过 10 MB")
+        try:
+            from lxml import etree
+            if b"<!DOCTYPE" in data.upper():
+                raise ValueError("DOCTYPE is not allowed")
+            parser = etree.XMLParser(resolve_entities=False, no_network=True,
+                                     load_dtd=False, huge_tree=False)
+            root = etree.fromstring(data, parser=parser)
+        except Exception as exc:
+            raise AppError("VALIDATION_ERROR", 422, "无法解析 XML 文件（需要 <courses> 根节点）") from exc
+        parsed: list[dict] = []
+        for row_no, node in enumerate(root.iter("course"), start=1):
+            if len(parsed) >= settings.import_max_rows:
+                raise AppError("IMPORT_TOO_LARGE", 413, "行数超过上限")
+
+            current_node = node
+            def attr(name: str, _node=current_node) -> str | None:
+                value = _node.get(name)
+                return str(value).strip() if value is not None and str(value).strip() else None
+
+            credit_raw, hours_raw = attr("credit"), attr("hours")
+            try:
+                credit = float(credit_raw) if credit_raw is not None else None
+            except ValueError:
+                credit = None
+            try:
+                hours = int(float(hours_raw)) if hours_raw is not None else None
+            except ValueError:
+                hours = None
+            parsed.append({
+                "row": row_no,
+                "课程号": (attr("code") or "").strip(),
+                "课程名": (attr("name") or "").strip(),
+                "学分": credit,
+                "学时": hours,
+                "课程性质": attr("nature") or "",
+                "开课学院号": attr("college") or "",
+            })
+        if not parsed:
+            raise AppError("VALIDATION_ERROR", 422, "没有可导入的 <course> 记录")
+        with uow(actor) as conn:
+            result = repo.import_courses(conn, parsed, actor.account_id)
+        summary = result["summary"]
+        errors = [{
+            "row": e["行号"], "column": e["列名"], "value": e["值"], "reason": e["原因"],
+        } for e in result["errors"]]
+        failed_rows = len({e["row"] for e in errors})
+        return {
+            "total": summary.get("总数", len(parsed)),
+            "succeeded": summary.get("成功数", 0),
+            "inserted": summary.get("新增数", 0),
+            "updated": summary.get("更新数", 0),
+            "failed": summary.get("失败数", failed_rows),
+            "errors": errors,
+        }
+
+    def export_courses(self, actor: Actor) -> bytes:
+        actor.require("data.export")
+        with uow(actor) as conn:
+            rows = repo.export_courses_rows(conn)
+        return repo.courses_xml(rows)

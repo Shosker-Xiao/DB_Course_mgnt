@@ -17,6 +17,19 @@ async def import_students(file: UploadFile = File(...), actor: Actor = Depends(g
     return {"data": service.import_students(actor, file.filename, data)}
 
 
+@router.post("/imports/courses", dependencies=[Depends(require_csrf)])
+async def import_courses(file: UploadFile = File(...), actor: Actor = Depends(get_actor)):
+    data = await file.read()
+    return {"data": service.import_courses(actor, file.filename, data)}
+
+
+@router.get("/exports/courses")
+def export_courses(actor: Actor = Depends(get_actor)):
+    data = service.export_courses(actor)
+    return Response(content=data, media_type="application/xml",
+                    headers={"Content-Disposition": 'attachment; filename="courses.xml"'})
+
+
 @router.get("/exports/students")
 def export_students(actor: Actor = Depends(get_actor)):
     data, filename = service.export_students(actor)

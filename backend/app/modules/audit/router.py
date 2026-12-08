@@ -27,3 +27,14 @@ def logs(account_id: int | None = None, module: str | None = None, action: str |
 @router.get("/audit/stats")
 def stats(days: int = 7, actor: Actor = Depends(get_actor)):
     return {"data": service.stats(actor, days)}
+
+
+@router.get("/audit/login-logs")
+def login_logs(username: str | None = None, result: str | None = None,
+               start: datetime | None = None, end: datetime | None = None,
+               page: int = 1, page_size: int = 20, actor: Actor = Depends(get_actor)):
+    rows, total = service.login_logs(actor, username=username, result=result,
+                                     start=start, end=end, page=page, page_size=page_size)
+    pages = (total + page_size - 1) // page_size if page_size else 0
+    return {"data": rows, "meta": {"page": page, "page_size": page_size,
+                                   "total": total, "pages": pages}}

@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 课程 XML 导入样例：属性 code/name/credit/hours/nature/college
+     已存在的课程号（如 CS000006 数据库系统原理）会被更新；
+     新课程号（如 CS000101 云计算导论）会被插入；
+     最后一行学时=5 故意非法，用于演示行级校验与错误报告。 -->
 <courses>
   <course code="CS000001" name="程序设计基础" credit="2.5" hours="32" nature="必修" college="C001"/>
   <course code="CS000006" name="数据库系统原理" credit="3.0" hours="48" nature="必修" college="C001"/>
   <course code="MA000001" name="数学分析" credit="4.0" hours="64" nature="必修" college="C002"/>
+  <course code="CS000101" name="云计算导论" credit="2.0" hours="32" nature="选修" college="C001"/>
+  <course code="CS000102" name="机器学习基础" credit="3.0" hours="48" nature="选修" college="C001"/>
+  <course code="EN000101" name="学术英语写作" credit="2.0" hours="32" nature="通识" college="C004"/>
+  <course code="BU000101" name="数据分析与商业决策" credit="2.5" hours="40" nature="选修" college="C005"/>
+  <course code="CS000103" name="不合格样例" credit="3.0" hours="5" nature="选修" college="C001"/>
 </courses>

@@ -2,7 +2,10 @@
 {% from "components/badge.html" import badge %}
 {% block title %}课程库{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>课程库</h1><div class="sub">自然键为课程号；有引用时删除会转为停开</div></div></div>
+<div class="page-head">
+  <div><h1>课程库</h1><div class="sub">自然键为课程号；有引用时删除会转为停开</div></div>
+  <a class="btn btn-outline-secondary btn-sm" href="/api/v1/exports/courses">导出课程 XML</a>
+</div>
 <div class="row g-3">
   <div class="col-lg-8">
     <form class="filter-bar row g-2 align-items-end" method="get" action="/affairs/courses">
@@ -47,6 +50,32 @@
         <div class="col-12 mt-2"><button class="btn btn-brand btn-sm w-100" type="submit">保存</button></div>
       </form>
     </div></div>
+
+    <div class="card mt-3"><div class="card-header">XML 导入课程</div><div class="card-body">
+      <form method="post" action="/affairs/courses/import" enctype="multipart/form-data" class="row g-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="col-12"><input class="form-control form-control-sm" type="file" name="file" accept=".xml" required></div>
+        <div class="col-12"><button class="btn btn-brand btn-sm w-100" type="submit">上传并导入</button></div>
+      </form>
+      <div class="small text-muted mt-2">根节点 &lt;courses&gt;，属性 code/name/credit/hours/nature/college；已存在课程号按新值更新。示例：<code>data/samples/courses.xml</code></div>
+    </div></div>
+
+    {% if report %}
+    <div class="card mt-3"><div class="card-header">导入报告</div><div class="card-body">
+      <div class="d-flex gap-3 mb-2">
+        <span>总数 <strong>{{ report.total }}</strong></span>
+        <span class="text-success">新增 <strong>{{ report.inserted }}</strong></span>
+        <span class="text-primary">更新 <strong>{{ report.updated }}</strong></span>
+        <span class="text-danger">失败 <strong>{{ report.failed }}</strong></span>
+      </div>
+      {% if report.errors %}
+      <div class="table-wrap"><table class="table table-sm mb-0">
+        <thead><tr><th>行</th><th>列</th><th>值</th><th>原因</th></tr></thead>
+        <tbody>{% for e in report.errors[:50] %}<tr><td>{{ e.row }}</td><td>{{ e.column }}</td><td>{{ e.value }}</td><td class="text-danger">{{ e.reason }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="text-success">全部行导入成功</div>{% endif %}
+    </div></div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -115,3 +115,34 @@ def template_xlsx() -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def import_courses(conn: Connection, rows: list[dict], operator: int) -> dict:
+    import json
+    payload = json.dumps(rows, ensure_ascii=False)
+    sets = exec_multi(conn, "EXEC dbo.sp_ImportCourses @CoursesJson=:json, @操作人=:aid",
+                      {"json": payload, "aid": operator})
+    summary = sets[0][0] if sets and sets[0] else {}
+    errors = sets[1] if len(sets) > 1 else []
+    return {"summary": summary, "errors": errors}
+
+
+def export_courses_rows(conn: Connection) -> list[dict]:
+    return query_all(conn, """
+        SELECT c.课程号, c.课程名, c.学分, c.学时, c.课程性质, c.开课学院号,
+               co.学院名, c.是否开设
+        FROM dbo.课程 c
+        JOIN dbo.学院 co ON co.学院号 = c.开课学院号
+        ORDER BY c.课程号
+    """)
+
+
+def courses_xml(rows: list[dict]) -> bytes:
+    from lxml import etree
+    root = etree.Element("courses")
+    for r in rows:
+        etree.SubElement(root, "course", code=str(r["课程号"]), name=str(r["课程名"]),
+                         credit=str(r["学分"]), hours=str(r["学时"]),
+                         nature=str(r["课程性质"]), college=str(r["开课学院号"]))
+    return etree.tostring(root, pretty_print=True, xml_declaration=True,
+                          encoding="utf-8")

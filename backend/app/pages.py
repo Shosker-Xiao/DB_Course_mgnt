@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -462,6 +463,26 @@ def affairs_create_course(actor: Actor = Depends(get_actor),
         return RedirectResponse("/affairs/courses?err=" + quote(exc.message), status_code=303)
 
 
+@router.post("/affairs/courses/import")
+async def affairs_import_courses(request: Request, actor: Actor = Depends(get_actor),
+                                 file: UploadFile = File(...)):
+    require_role(actor, "affairs")
+    data = await file.read()
+    report = None
+    error = None
+    try:
+        report = transfer.import_courses(actor, file.filename, data)
+    except AppError as exc:
+        error = exc.message
+    rows, total = academic.list_courses(actor, keyword=None, college_id=None,
+                                        nature=None, page=1, page_size=100)
+    colleges, _ = academic.list_colleges(actor, 1, 20)
+    return render(request, "affairs/courses.html", {
+        "title": "课程库", "rows": rows, "total": total, "colleges": colleges,
+        "keyword": "", "report": report, "err": error,
+    })
+
+
 @router.post("/affairs/courses/{course_id}/delete")
 def affairs_delete_course(course_id: str, actor: Actor = Depends(get_actor)):
     require_role(actor, "affairs")
@@ -686,6 +707,40 @@ def audit_logs(request: Request, actor: Actor = Depends(get_actor)):
     return render(request, "audit/logs.html", {
         "title": "操作日志", "rows": rows, "total": total,
         "module": module or "", "result": result or "",
+    })
+
+
+@router.get("/audit/login-logs")
+def audit_login_logs(request: Request, actor: Actor = Depends(get_actor)):
+    require_role(actor, "auditor")
+    username = request.query_params.get("username") or None
+    result = request.query_params.get("result") or None
+    start_raw = request.query_params.get("start") or None
+    end_raw = request.query_params.get("end") or None
+    start = end = None
+    if start_raw:
+        try:
+            start = datetime.strptime(start_raw, "%Y-%m-%d")
+        except ValueError:
+            start = None
+    if end_raw:
+        try:
+            end = datetime.strptime(end_raw, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+        except ValueError:
+            end = None
+    try:
+        page = max(1, int(request.query_params.get("page") or 1))
+    except ValueError:
+        page = 1
+    page_size = 20
+    rows, total = audit.login_logs(actor, username=username, result=result,
+                                   start=start, end=end, page=page, page_size=page_size)
+    pages = (total + page_size - 1) // page_size
+    return render(request, "audit/login_logs.html", {
+        "title": "登录日志", "rows": rows, "total": total,
+        "username": username or "", "result": result or "",
+        "start": start_raw or "", "end": end_raw or "",
+        "page": page, "pages": pages,
     })
 
 

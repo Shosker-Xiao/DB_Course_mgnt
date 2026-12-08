@@ -1,6 +1,6 @@
 /*
   10_smoke_test.sql — 数据库冒烟：对象数量、函数、约束、触发器、RLS、并发前置
-  运行：sqlcmd -S localhost,14330 -U sa -P ... -C -I -b -i db/10_smoke_test.sql
+  运行：.\tasks.cmd db:smoke（以 app_svc 执行，需先 seed）
 */
 USE CourseMgr;
 GO
@@ -21,11 +21,11 @@ WHERE schema_id = SCHEMA_ID('dbo') AND type IN ('FN', 'IF', 'TF');
 IF @n < 8 THROW 50000, N'SMOKE_FUNCTIONS|函数数量不足 8', 1;
 
 SELECT @n = COUNT(1) FROM sys.procedures WHERE schema_id = SCHEMA_ID('dbo');
-IF @n < 22 THROW 50000, N'SMOKE_PROCS|存储过程数量不足 22', 1;
+IF @n < 25 THROW 50000, N'SMOKE_PROCS|存储过程数量不足 25', 1;
 
 SELECT @n = COUNT(1) FROM sys.triggers WHERE parent_id IS NOT NULL;
 IF @n <> 7 THROW 50000, N'SMOKE_TRIGGERS|触发器数量不是 7', 1;
-PRINT N'[OK] 对象数量：23 表 / 8 视图 / 8+ 函数 / 22+ 过程 / 7 触发器';
+PRINT N'[OK] 对象数量：23 表 / 8 视图 / 8+ 函数 / 25 过程 / 7 触发器';
 GO
 
 /* ---------- 函数 ---------- */

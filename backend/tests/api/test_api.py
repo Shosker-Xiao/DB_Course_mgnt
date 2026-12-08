@@ -77,3 +77,41 @@ def test_nlq_query(client: TestClient):
     data = response.json()["data"]
     assert data["intent"] == "my_schedule"
     assert data["columns"]
+
+
+def test_courses_xml_import_export(client: TestClient):
+    from pathlib import Path
+    login(client, "A0000001", "Affairs@2026")
+    csrf = client.cookies.get("cm_csrf")
+
+    exported = client.get("/api/v1/exports/courses")
+    assert exported.status_code == 200
+    assert exported.content.startswith(b"<?xml")
+
+    sample = Path(__file__).parents[3] / "data" / "samples" / "courses.xml"
+    response = client.post(
+        "/api/v1/imports/courses",
+        files={"file": ("courses.xml", sample.read_bytes(), "application/xml")},
+        headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["total"] == 8
+    assert data["succeeded"] >= 7
+    assert data["inserted"] + data["updated"] >= 7
+    assert data["failed"] == 1  # 样例里故意放了一行学时非法的记录
+    assert any(e["column"] == "学时" for e in data["errors"])
+
+
+def test_audit_login_logs(client: TestClient):
+    # 用不存在的账号制造失败日志，避免影响真实账号的失败次数/锁定状态。
+    client.post("/api/v1/auth/login",
+                json={"username": "audit-smoke-missing", "password": "wrong-password"})
+    login(client, "R0000001", "Auditor@2026")
+    response = client.get("/api/v1/audit/login-logs", params={"result": "失败"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["meta"]["total"] >= 1
+    assert all(r["结果"] == "失败" for r in body["data"])
+
+    login(client, "A0000001", "Affairs@2026")
+    assert client.get("/api/v1/audit/login-logs").status_code == 403
