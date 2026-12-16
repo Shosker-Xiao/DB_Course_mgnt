@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
@@ -166,13 +166,17 @@ def student_courses(request: Request, actor: Actor = Depends(get_actor)):
     except ValueError:
         page_no = 1
     sections, total = academic.list_sections(
-        actor, semester_id=semester, course_id=None, keyword=keyword, status="可选",
-        page=page_no, page_size=20)
+        actor, semester_id=semester, course_id=None, keyword=keyword, nature=nature,
+        status="可选", page=page_no, page_size=20)
     pages = (total + 19) // 20
+    my_rows = enrollment.my_schedule(actor, semester)
     return render(request, "student/courses.html", {
-        "title": "选课", "sections": sections, "total": total,
+        "title": "选课与退课", "sections": sections, "total": total,
         "semesters": semesters, "semester": semester, "keyword": keyword or "",
         "nature": nature or "", "current": current, "page": page_no, "pages": pages,
+        "my_rows": my_rows,
+        "message": request.query_params.get("msg") or None,
+        "error": request.query_params.get("err") or None,
     })
 
 
@@ -187,15 +191,30 @@ def student_select(request: Request, actor: Actor = Depends(get_actor),
         message = "选课成功"
     except AppError as exc:
         error = exc.message
-    sections, total = academic.list_sections(
-        actor, semester_id=semester or _current_semester(actor), course_id=None,
-        keyword=keyword or None, status="可选", page=page_no, page_size=20)
-    pages = (total + 19) // 20
-    return render(request, "partials/course_table.html", {
-        "sections": sections, "total": total, "semester": semester,
-        "keyword": keyword, "nature": nature, "message": message, "error": error,
-        "page": page_no, "pages": pages,
-    })
+    params = {"semester": semester or _current_semester(actor)}
+    if keyword:
+        params["keyword"] = keyword
+    if nature:
+        params["nature"] = nature
+    if page_no > 1:
+        params["page"] = str(page_no)
+    params["msg" if message else "err"] = message or error or "操作失败"
+    return RedirectResponse("/student/courses?" + urlencode(params), status_code=303)
+
+
+@router.post("/student/courses/drop")
+def student_courses_drop(request: Request, actor: Actor = Depends(get_actor),
+                         enrollment_id: int = Form(...), semester: str = Form("")):
+    require_role(actor, "student", "ta")
+    message = error = None
+    try:
+        enrollment.drop(actor, enrollment_id)
+        message = "退课成功"
+    except AppError as exc:
+        error = exc.message
+    params = {"semester": semester or _current_semester(actor)}
+    params["msg" if message else "err"] = message or error or "操作失败"
+    return RedirectResponse("/student/courses?" + urlencode(params), status_code=303)
 
 
 @router.get("/student/schedule")
@@ -315,25 +334,6 @@ def teacher_scores(section_id: int, request: Request, actor: Actor = Depends(get
     })
 
 
-@router.post("/teacher/sections/{section_id}/scores/{enrollment_id}")
-def teacher_save_score(section_id: int, enrollment_id: int, request: Request,
-                       actor: Actor = Depends(get_actor),
-                       usual: str = Form(""), final: str = Form("")):
-    require_role(actor, "teacher", "ta")
-    error = None
-    try:
-        grade.save(actor, section_id, enrollment_id, ScoreSaveIn(
-            usual=float(usual) if usual not in ("", None) else None,
-            final=float(final) if final not in ("", None) else None))
-    except (AppError, ValueError) as exc:
-        error = exc.message if isinstance(exc, AppError) else "成绩必须是数字"
-    rows, _, _ = grade.list_scores(actor, section_id, 1, 100)
-    row = next((r for r in rows if r["enrollment_id"] == enrollment_id), None)
-    return render(request, "partials/score_row.html", {
-        "row": row, "section": {"教学班号": section_id}, "error": error,
-    })
-
-
 @router.post("/teacher/sections/{section_id}/scores/submit")
 def teacher_submit_scores(section_id: int, actor: Actor = Depends(get_actor)):
     require_role(actor, "teacher", "ta")
@@ -348,10 +348,10 @@ def teacher_submit_scores(section_id: int, actor: Actor = Depends(get_actor)):
 
 @router.post("/teacher/sections/{section_id}/scores/review")
 def teacher_review_scores(section_id: int, actor: Actor = Depends(get_actor),
-                          approve: str = Form("1"), comment: str = Form("")):
+                          approve: str = Form("1")):
     require_role(actor, "teacher")
     try:
-        n = grade.review(actor, section_id, ReviewIn(approve=approve == "1", comment=comment))
+        n = grade.review(actor, section_id, ReviewIn(approve=approve == "1"))
         return RedirectResponse(f"/teacher/sections/{section_id}/scores?msg=" + quote(f"已处理 {n} 条"),
                                 status_code=303)
     except AppError as exc:
@@ -369,6 +369,27 @@ def teacher_publish_request(section_id: int, actor: Actor = Depends(get_actor)):
     except AppError as exc:
         return RedirectResponse(f"/teacher/sections/{section_id}/scores?err="
                                 + quote(exc.message), status_code=303)
+
+
+# 注意：动态 enrollment_id 路由必须放在 submit/review/publish-request 静态路径之后，
+# 否则 POST /scores/submit 会被当成 enrollment_id 解析，返回“字段校验失败”。
+@router.post("/teacher/sections/{section_id}/scores/{enrollment_id}")
+def teacher_save_score(section_id: int, enrollment_id: int, request: Request,
+                       actor: Actor = Depends(get_actor),
+                       usual: str = Form(""), final: str = Form("")):
+    require_role(actor, "teacher", "ta")
+    error = None
+    try:
+        grade.save(actor, section_id, enrollment_id, ScoreSaveIn(
+            usual=float(usual) if usual not in ("", None) else None,
+            final=float(final) if final not in ("", None) else None))
+    except (AppError, ValueError) as exc:
+        error = exc.message if isinstance(exc, AppError) else "成绩必须是数字"
+    rows, _, _ = grade.list_scores(actor, section_id, 1, 100)
+    row = next((r for r in rows if r["enrollment_id"] == enrollment_id), None)
+    return render(request, "partials/score_row.html", {
+        "row": row, "section": {"教学班号": section_id}, "error": error,
+    })
 
 
 @router.post("/teacher/sections/{section_id}/tas")

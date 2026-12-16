@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import Response
 
 from app.core.deps import get_actor, require_csrf
+from app.core.http import attachment
 from app.core.permissions import Actor
 from app.modules.transfer.service import TransferService
 
@@ -22,14 +23,14 @@ def export_students(actor: Actor = Depends(get_actor)):
     data, filename = service.export_students(actor)
     return Response(content=data, media_type=(
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+        headers=attachment(filename))
 
 
 @router.get("/exports/grades")
 def export_grades(section_id: int, fmt: str = "docx", actor: Actor = Depends(get_actor)):
     data, filename, media_type = service.export_grades(actor, section_id, fmt)
     return Response(content=data, media_type=media_type,
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+                    headers=attachment(filename))
 
 
 @router.get("/exports/students/template")

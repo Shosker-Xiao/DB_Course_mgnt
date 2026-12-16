@@ -222,7 +222,8 @@ SECTION_SELECT = """
 
 def list_sections(conn: Connection, *, actor_role: str, student_id: str | None,
                   teacher_id: str | None, semester_id: str | None, course_id: str | None,
-                  keyword: str | None, status: str | None, page: int, size: int) -> tuple[list[dict], int]:
+                  keyword: str | None, status: str | None, page: int, size: int,
+                  nature: str | None = None) -> tuple[list[dict], int]:
     where = ["1=1"]
     params: dict = {"student": student_id}
     if semester_id:
@@ -231,6 +232,9 @@ def list_sections(conn: Connection, *, actor_role: str, student_id: str | None,
     if course_id:
         where.append("s.课程号 = :cid")
         params["cid"] = course_id
+    if nature:
+        where.append("c.课程性质 = :nature")
+        params["nature"] = nature
     if keyword:
         where.append("(c.课程名 LIKE :kw OR c.课程号 LIKE :kw OR t.姓名 LIKE :kw)")
         params["kw"] = f"%{keyword}%"

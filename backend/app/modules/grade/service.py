@@ -47,9 +47,9 @@ class GradeService:
             ensure_section_scope(conn, actor, section_id)
             if actor.current_role == "affairs":
                 return repo.review_affairs(conn, section_id, payload.approve,
-                                           payload.comment, actor.account_id)
+                                           "", actor.account_id)
             return repo.review_teacher(conn, section_id, payload.approve,
-                                       payload.comment, actor.account_id)
+                                       "", actor.account_id)
 
     def publish(self, actor: Actor, section_id: int) -> int:
         actor.require("score.publish")

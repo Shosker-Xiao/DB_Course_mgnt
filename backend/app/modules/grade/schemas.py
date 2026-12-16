@@ -10,7 +10,6 @@ class ScoreSaveIn(BaseModel):
 
 class ReviewIn(BaseModel):
     approve: bool
-    comment: str = Field(default="", max_length=200)
 
 
 class CorrectionIn(BaseModel):

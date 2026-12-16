@@ -88,7 +88,8 @@ class AcademicService:
             repo.set_current_semester(conn, semester_id)
 
     def list_sections(self, actor: Actor, *, semester_id: str | None, course_id: str | None,
-                      keyword: str | None, status: str | None, page: int, page_size: int):
+                      keyword: str | None, status: str | None, page: int, page_size: int,
+                      nature: str | None = None):
         with uow(actor) as conn:
             if not semester_id and actor.current_role in ("student", "ta"):
                 current = repo.current_semester(conn)
@@ -96,7 +97,7 @@ class AcademicService:
             rows, total = repo.list_sections(
                 conn, actor_role=actor.current_role, student_id=actor.student_id,
                 teacher_id=actor.teacher_id, semester_id=semester_id, course_id=course_id,
-                keyword=keyword, status=status, page=page, size=page_size,
+                keyword=keyword, nature=nature, status=status, page=page, size=page_size,
             )
         return rows, total
 

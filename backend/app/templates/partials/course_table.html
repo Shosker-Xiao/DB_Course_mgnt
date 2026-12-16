@@ -25,7 +25,7 @@
           {% elif s.剩余 <= 0 %}
             <span class="text-muted small">已满</span>
           {% else %}
-            <form hx-post="/student/courses/select" hx-target="#course-table" hx-swap="innerHTML" class="d-inline">
+            <form method="post" action="/student/courses/select" class="d-inline">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="section_id" value="{{ s.教学班号 }}">
               <input type="hidden" name="semester" value="{{ semester }}">

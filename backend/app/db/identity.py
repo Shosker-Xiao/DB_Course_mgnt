@@ -7,7 +7,7 @@ from app.core.permissions import Actor, RoleGrant
 from app.core.security import read_session
 from app.db.procs import query_all, query_one
 
-ROLE_PRIORITY = ["sysadmin", "affairs", "auditor", "teacher", "student", "ta"]
+ROLE_PRIORITY = ["sysadmin", "affairs", "auditor", "teacher", "ta", "student"]
 
 
 def primary_role(codes: list[str]) -> str:

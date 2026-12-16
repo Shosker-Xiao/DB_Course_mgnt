@@ -32,7 +32,6 @@
     </form>
     <form method="post" action="/teacher/sections/{{ section.教学班号 }}/scores/review" class="d-flex gap-2 align-items-center">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <input class="form-control form-control-sm" name="comment" placeholder="审核意见（可选）" style="width: 220px">
       <button class="btn btn-success btn-sm" name="approve" value="1" type="submit">教师审核通过</button>
       <button class="btn btn-outline-danger btn-sm" name="approve" value="0" type="submit">退回</button>
     </form>

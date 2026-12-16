@@ -273,6 +273,14 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.学生 WHERE 学号 = @学号 AND 学籍状态 = '在读')
         THROW 50000, N'NOT_FOUND|学生不存在或不在读', 1;
 
+    DECLARE @账号号 INT, @账号状态 VARCHAR(8);
+    SELECT TOP (1) @账号号 = 账号号, @账号状态 = 状态
+    FROM dbo.账号 WHERE 学号 = @学号;
+    IF @账号号 IS NULL
+        THROW 50000, N'VALIDATION_ERROR|该学生没有系统账号，无法任命助教', 1;
+    IF @账号状态 <> N'正常'
+        THROW 50000, N'VALIDATION_ERROR|该学生账号当前不可用，无法任命助教', 1;
+
     IF EXISTS (SELECT 1 FROM dbo.助教任命 WHERE 教学班号 = @教学班号 AND 学号 = @学号 AND 状态 = '有效')
         THROW 50000, N'VALIDATION_ERROR|该学生已是本班助教', 1;
 
@@ -283,5 +291,17 @@ BEGIN
     ELSE
         INSERT dbo.助教任命(教学班号, 学号, 任命人工号, 职责)
         VALUES (@教学班号, @学号, @工号, @职责);
+
+    /* 任命助教即授予 ta 角色；若这是学生第一次获得该角色，强制会话失效，
+       使其重新登录后按角色优先级进入助教视角。 */
+    DECLARE @助教角色号 TINYINT = (SELECT 角色号 FROM dbo.角色 WHERE 角色码 = 'ta');
+    IF @助教角色号 IS NULL
+        THROW 50000, N'VALIDATION_ERROR|系统缺少助教角色', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.账号角色 WHERE 账号号 = @账号号 AND 角色号 = @助教角色号)
+    BEGIN
+        INSERT dbo.账号角色(账号号, 角色号, 范围类型, 范围值, 授予人账号)
+        VALUES (@账号号, @助教角色号, 'SECTION', '0', @操作人);
+        UPDATE dbo.账号 SET 会话版本 = 会话版本 + 1 WHERE 账号号 = @账号号;
+    END
 END;
 GO
