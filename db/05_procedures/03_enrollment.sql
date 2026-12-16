@@ -16,14 +16,21 @@ BEGIN
     DECLARE @own BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     IF @own = 1 BEGIN TRAN;
     BEGIN TRY
+        /* 统一加锁顺序：先锁学生，再锁教学班。同一学生的并发选课在此串行化，
+           避免两个不同教学班同时通过时间冲突检查；不同学生仍可并发选不同班。 */
+        DECLARE @学生学号 CHAR(10);
+        SELECT @学生学号 = 学号
+        FROM dbo.学生 WITH (UPDLOCK, HOLDLOCK)
+        WHERE 学号 = @学号 AND 学籍状态 = '在读';
+        IF @学生学号 IS NULL
+            THROW 50000, N'VALIDATION_ERROR|学生不存在或不在读', 1;
+
         DECLARE @容量 SMALLINT, @已选 SMALLINT, @状态 VARCHAR(8), @学期号 CHAR(11), @课程号 CHAR(8);
         SELECT @容量 = 容量, @已选 = 已选人数, @状态 = 状态, @学期号 = 学期号, @课程号 = 课程号
         FROM dbo.教学班 WITH (UPDLOCK, HOLDLOCK)
         WHERE 教学班号 = @教学班号;
 
         IF @状态 IS NULL THROW 50000, N'NOT_FOUND|教学班不存在', 1;
-        IF NOT EXISTS (SELECT 1 FROM dbo.学生 WHERE 学号 = @学号 AND 学籍状态 = '在读')
-            THROW 50000, N'VALIDATION_ERROR|学生不存在或不在读', 1;
         IF @状态 <> N'可选' THROW 50000, N'ENROLL_NOT_OPEN|教学班未开放选课', 1;
         IF @已选 >= @容量 THROW 50000, N'ENROLL_FULL|容量已满', 1;
         IF NOT EXISTS (SELECT 1 FROM dbo.学期
@@ -40,8 +47,8 @@ BEGIN
                    JOIN dbo.课程 c1 ON c1.课程号 = s.课程号
                    JOIN dbo.课程 c2 ON c2.课程号 = @课程号
                    WHERE e.学号 = @学号 AND e.状态 = '已选'
-                     AND s.学期号 = @学期号 AND c1.课程名 = c2.课程名)
-            THROW 50000, N'ENROLL_DUP_COURSE|同一学期已选同名课程', 1;
+                     AND s.学期号 = @学期号 AND c1.课程号 = c2.课程号)
+            THROW 50000, N'ENROLL_DUP_COURSE|同一学期已选同一课程', 1;
 
         INSERT dbo.选课(学号, 教学班号, 选课来源, 状态)
         VALUES (@学号, @教学班号, '正常', '已选');
@@ -74,6 +81,10 @@ BEGIN
     DECLARE @own BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     IF @own = 1 BEGIN TRAN;
     BEGIN TRY
+        DECLARE @学生学号 CHAR(10);
+        SELECT @学生学号 = 学号 FROM dbo.学生 WITH (UPDLOCK, HOLDLOCK) WHERE 学号 = @学号;
+        IF @学生学号 IS NULL THROW 50000, N'NOT_FOUND|学生不存在', 1;
+
         DECLARE @教学班号 INT, @状态 VARCHAR(8), @学期号 CHAR(11);
         SELECT @教学班号 = 教学班号, @状态 = 状态
         FROM dbo.选课 WITH (UPDLOCK, HOLDLOCK)
@@ -106,7 +117,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_SpecialEnroll
     @教学班号 INT,
     @理由     NVARCHAR(200),
     @操作人   INT,
-    @审批号   BIGINT OUTPUT
+    @审批号   BIGINT OUTPUT,
+    @请求ID   VARCHAR(56) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -114,10 +126,39 @@ BEGIN
     DECLARE @own BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     IF @own = 1 BEGIN TRAN;
     BEGIN TRY
+        /* 与选课/退课保持一致的加锁顺序：先学生，再教学班。 */
+        DECLARE @学生学号 CHAR(10);
+        SELECT @学生学号 = 学号 FROM dbo.学生 WITH (UPDLOCK, HOLDLOCK) WHERE 学号 = @学号;
+        IF @学生学号 IS NULL THROW 50000, N'NOT_FOUND|学生不存在', 1;
+
         IF NOT EXISTS (SELECT 1 FROM dbo.教学班 WHERE 教学班号 = @教学班号)
             THROW 50000, N'NOT_FOUND|教学班不存在', 1;
         IF EXISTS (SELECT 1 FROM dbo.选课 WHERE 学号 = @学号 AND 教学班号 = @教学班号 AND 状态 = '已选')
             THROW 50000, N'ENROLL_DUP_COURSE|已选该教学班', 1;
+
+        /* 每次新申请生成独立幂等键；如果调用方提供“同一次请求”的标识，
+           重试同一标识时直接返回原审批单，不重复建单。
+           固定业务键上的待办唯一索引继续阻止同一学生同一教学班重复待审批。 */
+        DECLARE @幂等键 VARCHAR(64);
+        IF @请求ID IS NULL OR LTRIM(RTRIM(@请求ID)) = N''
+            SET @幂等键 = CONCAT('special-', @学号, '-', @教学班号, '-', CONVERT(VARCHAR(36), NEWID()));
+        ELSE
+            SET @幂等键 = CONCAT('special-', LEFT(LTRIM(RTRIM(@请求ID)), 56));
+
+        DECLARE @现有审批号 BIGINT, @现有状态 VARCHAR(8);
+        SELECT TOP (1) @现有审批号 = 审批号, @现有状态 = 状态
+        FROM dbo.审批单
+        WHERE 业务类型 = '特殊选课'
+          AND 业务键 = CONCAT(@学号, ':', @教学班号)
+          AND 幂等键 = @幂等键;
+        IF @现有审批号 IS NOT NULL
+        BEGIN
+            SET @审批号 = @现有审批号;
+            IF @own = 1 COMMIT;
+            SELECT @审批号 AS 审批号, @现有状态 AS 状态;
+            RETURN;
+        END
+
         IF EXISTS (SELECT 1 FROM dbo.审批单
                    WHERE 业务类型 = '特殊选课'
                      AND 业务键 = CONCAT(@学号, ':', @教学班号) AND 状态 = '待审批')
@@ -126,13 +167,13 @@ BEGIN
         INSERT dbo.审批单(业务类型, 业务键, 学期号, 提交人账号, 状态, 当前节点, 摘要, 幂等键)
         SELECT '特殊选课', CONCAT(@学号, ':', @教学班号), s.学期号, @操作人, '待审批', '教务审批',
                LEFT(CONCAT(N'特殊选课：', c.课程名, N'；理由：', @理由), 200),
-               CONCAT('special-', @学号, '-', @教学班号)
+               @幂等键
         FROM dbo.教学班 s JOIN dbo.课程 c ON c.课程号 = s.课程号
         WHERE s.教学班号 = @教学班号;
         SET @审批号 = SCOPE_IDENTITY();
 
         IF @own = 1 COMMIT;
-        SELECT @审批号 AS 审批号;
+        SELECT @审批号 AS 审批号, CAST(N'待审批' AS VARCHAR(8)) AS 状态;
     END TRY
     BEGIN CATCH
         IF @own = 1 AND @@TRANCOUNT > 0 ROLLBACK;

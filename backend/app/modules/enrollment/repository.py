@@ -27,14 +27,18 @@ def drop_course(conn: Connection, student_id: str, enrollment_id: int, operator:
 
 
 def special_enroll(conn: Connection, student_id: str, section_id: int, reason: str,
-                   operator: int) -> int:
+                   operator: int,
+                   idempotency_key: str | None = None) -> tuple[int, str]:
+    params = {"学号": student_id, "教学班号": section_id, "理由": reason, "操作人": operator}
+    if idempotency_key:
+        params["请求ID"] = idempotency_key
     result = call_proc_multi_out(
-        conn, "sp_SpecialEnroll",
-        {"学号": student_id, "教学班号": section_id, "理由": reason, "操作人": operator},
-        {"审批号": "BIGINT"},
+        conn, "sp_SpecialEnroll", params, {"审批号": "BIGINT"},
     )
     row = result.mappings().first()
-    return int(row["审批号"]) if row else 0
+    if not row:
+        return 0, "待审批"
+    return int(row["审批号"]), str(row.get("状态") or "待审批")
 
 
 def enrollment_owner(conn: Connection, enrollment_id: int) -> dict | None:

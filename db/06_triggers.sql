@@ -4,7 +4,7 @@ GO
 SET NOCOUNT ON;
 GO
 
-/* 1. 同一学期同名课程只能有一条有效选课（数据库兜底） */
+/* 1. 同一学期同一课程号只能有一条有效选课（数据库兜底） */
 CREATE OR ALTER TRIGGER dbo.trg_Enrollment_NoDuplicateCourse
 ON dbo.选课
 AFTER INSERT, UPDATE
@@ -21,10 +21,10 @@ BEGIN
         JOIN dbo.选课 e2 ON e2.学号 = i.学号 AND e2.状态 = '已选' AND e2.选课号 <> i.选课号
         JOIN dbo.教学班 s2 ON s2.教学班号 = e2.教学班号
         JOIN dbo.课程 c2 ON c2.课程号 = s2.课程号
-        WHERE i.状态 = '已选' AND s1.学期号 = s2.学期号 AND c1.课程名 = c2.课程名
+        WHERE i.状态 = '已选' AND s1.学期号 = s2.学期号 AND c1.课程号 = c2.课程号
     )
     BEGIN
-        THROW 50000, N'ENROLL_DUP_COURSE|同一学期已选同名课程', 1;
+        THROW 50000, N'ENROLL_DUP_COURSE|同一学期已选同一课程', 1;
     END
 END;
 GO
@@ -92,7 +92,8 @@ BEGIN
             WHERE d.状态 = '已发布'
               AND (ISNULL(i.总评, -1) <> ISNULL(d.总评, -1)
                    OR ISNULL(i.平时成绩, -1) <> ISNULL(d.平时成绩, -1)
-                   OR ISNULL(i.期末成绩, -1) <> ISNULL(d.期末成绩, -1))
+                   OR ISNULL(i.期末成绩, -1) <> ISNULL(d.期末成绩, -1)
+                   OR ISNULL(i.绩点, -1) <> ISNULL(d.绩点, -1))
        )
     BEGIN
         THROW 50000, N'SCORE_LOCKED|已发布成绩不可修改，请走更正流程', 1;
