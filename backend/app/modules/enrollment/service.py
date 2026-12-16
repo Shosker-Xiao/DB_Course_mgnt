@@ -51,9 +51,12 @@ class EnrollmentService:
             ensure_section_scope(conn, actor, section_id)
             return repo.roster(conn, section_id, ta_view=actor.current_role == "ta")
 
-    def request_special(self, actor: Actor, section_id: int, reason: str) -> int:
+    def request_special(self, actor: Actor, section_id: int, reason: str,
+                        idempotency_key: str | None = None) -> dict:
         actor.require("enroll.select")
         if not actor.student_id:
             raise AppError("AUTH_FORBIDDEN", 403, "只有学生可以申请特殊选课")
         with uow(actor) as conn:
-            return repo.special_enroll(conn, actor.student_id, section_id, reason, actor.account_id)
+            approval_id, status = repo.special_enroll(
+                conn, actor.student_id, section_id, reason, actor.account_id, idempotency_key)
+        return {"approval_id": approval_id, "status": status}

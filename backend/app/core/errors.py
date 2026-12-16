@@ -46,7 +46,7 @@ ERROR_TEXT: dict[str, str] = {
     "NOT_FOUND": "资源不存在",
     "ENROLL_NOT_OPEN": "教学班未开放选课",
     "ENROLL_FULL": "该教学班已满",
-    "ENROLL_DUP_COURSE": "同一学期已选同名课程",
+    "ENROLL_DUP_COURSE": "同一学期已选同一课程",
     "ENROLL_CONFLICT": "上课时间冲突",
     "ENROLL_CLOSED": "不在选课窗口",
     "ENROLL_DROP_LOCKED": "已有成绩不可退课",

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 
 from app.core.deps import get_actor, require_csrf
 from app.core.permissions import Actor
@@ -32,6 +32,8 @@ def roster(section_id: int, actor: Actor = Depends(get_actor)):
 
 
 @router.post("/special-enrollments", status_code=201, dependencies=[Depends(require_csrf)])
-def special_enroll(payload: SpecialEnrollIn, actor: Actor = Depends(get_actor)):
-    approval_id = service.request_special(actor, payload.section_id, payload.reason)
-    return {"data": {"approval_id": approval_id, "status": "待审批"}}
+def special_enroll(payload: SpecialEnrollIn, actor: Actor = Depends(get_actor),
+                   idempotency_key: str | None = Header(default=None, alias="Idempotency-Key",
+                                                             max_length=56)):
+    key = idempotency_key or payload.idempotency_key
+    return {"data": service.request_special(actor, payload.section_id, payload.reason, key)}

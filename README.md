@@ -156,7 +156,7 @@ course-mgmt/
 
 ## 4. 架构要点
 
-- **写路径走存储过程**：选课、退课、开课、审批、成绩保存/审核/发布/更正、导入都在 `db/05_procedures`，过程内部 `XACT_ABORT + 事务 + 行锁`；`sp_SelectCourse` 对教学班行 `UPDLOCK, HOLDLOCK`，并发不超卖。
+- **写路径走存储过程**：选课、退课、开课、审批、成绩保存/审核/发布/更正、导入都在 `db/05_procedures`，过程内部 `XACT_ABORT + 事务 + 行锁`；`sp_SelectCourse` 先锁学生行再锁教学班行（`UPDLOCK, HOLDLOCK`），既防止超卖，也让同一学生的并发选课串行化以避免时间冲突漏检。
 - **不用 ORM 建表**：表结构唯一事实源是 `db/*.sql`；SQLAlchemy Core 只负责连接池、参数化查询与调用过程。
 - **RBAC + 数据域 + RLS**：登录后按角色装配权限点；service 入口做 `require(perm)` 与 `ScopeResolver`（SELF/SECTION/COLLEGE/GLOBAL）；`成绩` 表启用行级安全，未设置 `SESSION_CONTEXT` 时查询返回空（失败关闭）。
 - **服务端渲染 + HTMX**：无构建链、静态资源全部本地化；页面即接口调试入口；表格、分页、审批、成绩行内编辑都用 HTMX 局部更新。
@@ -179,7 +179,7 @@ python scripts\smoke_http.py  # 6 角色页面与接口冒烟（需先 run）
 本机实测结果：
 
 - `10_smoke_test.sql`：**全部通过**（23 表 / 8 视图 / 8+ 函数 / 25 过程 / 7 触发器；RLS 失败关闭；CHECK、四眼、成绩锁定、满员拒绝均生效）。
-- `pytest`：**27 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`）。
+- `pytest`：**29 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`；并覆盖已发布成绩绩点锁定、特殊选课幂等重试与驳回后重新申请）。
 - `scripts/smoke_http.py`：**0 failures**（学生/助教/教师/教务/审计/管理员全部主要页面与接口 200）。
 - NLQ 规则引擎：8 类意图、示例问法均返回正确意图；低置信度返回候选意图。
 

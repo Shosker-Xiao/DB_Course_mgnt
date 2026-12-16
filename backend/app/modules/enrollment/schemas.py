@@ -10,6 +10,7 @@ class EnrollIn(BaseModel):
 class SpecialEnrollIn(BaseModel):
     section_id: int
     reason: str = Field(min_length=2, max_length=200)
+    idempotency_key: str | None = Field(default=None, max_length=56)
 
 
 class ScheduleItem(BaseModel):
