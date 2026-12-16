@@ -132,6 +132,24 @@ def main() -> None:
     all_students = [r[0] for r in fetch(conn, "SELECT 学号 FROM dbo.学生 ORDER BY 学号")]
 
     # ---------- 2. 教学班 ----------
+    # 旧版会为“未开始”学期生成无业务入口的草稿教学班，清理后不再生成。
+    # 先清理这些草稿班上的助教任命（含已解除的历史记录），避免 FK 阻塞。
+    cur.execute("""
+        DELETE t
+        FROM dbo.助教任命 t
+        JOIN dbo.教学班 s ON s.教学班号 = t.教学班号
+        JOIN dbo.学期 sem ON sem.学期号 = s.学期号
+        WHERE s.状态 = N'草稿' AND sem.状态 = N'未开始'
+          AND NOT EXISTS (SELECT 1 FROM dbo.选课 e WHERE e.教学班号 = s.教学班号)
+    """)
+    cur.execute("""
+        DELETE s
+        FROM dbo.教学班 s
+        JOIN dbo.学期 sem ON sem.学期号 = s.学期号
+        WHERE s.状态 = N'草稿' AND sem.状态 = N'未开始'
+          AND NOT EXISTS (SELECT 1 FROM dbo.选课 e WHERE e.教学班号 = s.教学班号)
+    """)
+    conn.commit()
     if fetch(conn, "SELECT COUNT(1) FROM dbo.教学班")[0][0] == 0:
         courses = fetch(conn, "SELECT 课程号, 开课学院号 FROM dbo.课程 ORDER BY 课程号")
         teachers = fetch(conn, "SELECT 工号, 学院号 FROM dbo.教师 ORDER BY 工号")
@@ -144,13 +162,15 @@ def main() -> None:
                  "6:1-2", "6:3-4", "7:1-2", "7:3-4"]
         rows = []
         for sem, is_current, sem_state in semesters:
+            if sem_state == "未开始":
+                continue
             picks: list[tuple[str, str, int]] = []
             for cno, college in courses[:178]:
                 picks.append((cno, college, 1))
             for cno, college in courses[:21]:
                 picks.append((cno, college, 2))
             picks.append((courses[0][0], courses[0][1], 3))
-            state = "可选" if is_current else ("草稿" if sem_state == "未开始" else "已结课")
+            state = "可选" if is_current else "已结课"
             for idx, (cno, college, ban) in enumerate(picks):
                 teacher = t_by_college[college][idx % len(t_by_college[college])]
                 n_slot = 1 if idx % 3 else 2
@@ -338,6 +358,21 @@ def main() -> None:
         INSERT dbo.助教任命(教学班号,学号,任命人工号,职责)
         VALUES (?, '2026001002', 'T0000001', N'成绩录入与答疑')
     """, sec_db, sec_db)
+    # 已有有效助教任命的学生回填 ta 角色（兼容旧数据/旧任命）。
+    cur.execute("""
+        DECLARE @NewTA TABLE (账号号 INT);
+        INSERT dbo.账号角色(账号号, 角色号, 范围类型, 范围值)
+        OUTPUT INSERTED.账号号 INTO @NewTA(账号号)
+        SELECT a.账号号, r.角色号, 'SECTION', '0'
+        FROM dbo.助教任命 ta
+        JOIN dbo.账号 a ON a.学号 = ta.学号
+        JOIN dbo.角色 r ON r.角色码 = 'ta'
+        WHERE ta.状态 = N'有效'
+          AND NOT EXISTS (SELECT 1 FROM dbo.账号角色 ar
+                          WHERE ar.账号号 = a.账号号 AND ar.角色号 = r.角色号);
+        UPDATE dbo.账号 SET 会话版本 = 会话版本 + 1
+        WHERE 账号号 IN (SELECT 账号号 FROM @NewTA);
+    """)
     conn.commit()
 
     # ---------- 7. 演示审批 ----------

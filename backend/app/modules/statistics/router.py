@@ -5,6 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.core.deps import get_actor, require_csrf
+from app.core.http import attachment
 from app.core.permissions import Actor
 from app.modules.statistics.service import StatisticsService
 
@@ -51,4 +52,4 @@ def export(payload: ExportIn, actor: Actor = Depends(get_actor)):
     data, filename, media_type = service.export(actor, payload.kind, payload.semester_id,
                                                 payload.college_id)
     return Response(content=data, media_type=media_type,
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+                    headers=attachment(filename))

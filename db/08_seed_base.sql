@@ -261,6 +261,22 @@ BEGIN
 END
 GO
 
+/* 历史数据回填：已有有效助教任命的学生必须拥有 ta 角色；
+   新授予的角色使旧会话失效，重新登录后按角色优先级进入助教视角。 */
+DECLARE @NewTA TABLE (账号号 INT);
+INSERT dbo.账号角色(账号号, 角色号, 范围类型, 范围值)
+OUTPUT INSERTED.账号号 INTO @NewTA(账号号)
+SELECT a.账号号, r.角色号, 'SECTION', '0'
+FROM dbo.助教任命 ta
+JOIN dbo.账号 a ON a.学号 = ta.学号
+JOIN dbo.角色 r ON r.角色码 = 'ta'
+WHERE ta.状态 = N'有效'
+  AND NOT EXISTS (SELECT 1 FROM dbo.账号角色 ar
+                  WHERE ar.账号号 = a.账号号 AND ar.角色号 = r.角色号);
+UPDATE dbo.账号 SET 会话版本 = 会话版本 + 1
+WHERE 账号号 IN (SELECT 账号号 FROM @NewTA);
+GO
+
 MERGE dbo.SchemaVersion AS t
 USING (SELECT 8 AS 版本号, N'08_seed_base.sql' AS 脚本名) AS s
 ON t.版本号 = s.版本号

@@ -33,6 +33,18 @@ def revoke(conn: Connection, section_id: int, student_id: str) -> None:
     """, {"sid": section_id, "stid": student_id})
     if n == 0:
         raise AppError("NOT_FOUND", 404, "没有有效的助教任命")
+    # 该学生不再担任任何有效助教时，回收 ta 角色；持有旧 ta 会话的请求会因角色失效被拒绝。
+    exec_sql(conn, """
+        DELETE ar
+        FROM dbo.账号角色 ar
+        JOIN dbo.角色 r ON r.角色号 = ar.角色号
+        JOIN dbo.账号 a ON a.账号号 = ar.账号号
+        WHERE a.学号=:stid AND r.角色码='ta'
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.助教任命 ta
+              WHERE ta.学号=:stid AND ta.状态=N'有效'
+          )
+    """, {"stid": student_id})
 
 
 def my_sections(conn: Connection, student_id: str) -> list[dict]:

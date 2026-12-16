@@ -3,8 +3,15 @@
 {% block title %}选课{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>选课</h1><div class="sub">当前学期：{{ current or '-' }} · 选课窗口内可退选</div></div>
+  <div><h1>选课与退课</h1><div class="sub">当前学期：{{ current or '-' }} · 选课窗口内可退选，已选课程在下方可直接退课</div></div>
   <a class="btn btn-outline-secondary btn-sm" href="/student/schedule">查看课表</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">我的已选课程</div>
+  <div class="card-body p-0">
+    {% include "partials/my_courses.html" %}
+  </div>
 </div>
 
 <form class="filter-bar row g-2 align-items-end" method="get" action="/student/courses" id="course-filters">
