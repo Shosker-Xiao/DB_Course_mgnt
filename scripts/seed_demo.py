@@ -41,6 +41,11 @@ def connect(args) -> pyodbc.Connection:
     )
     conn = pyodbc.connect(conn_str, autocommit=False)
     conn.timeout = 120
+    # 成绩表启用了 RLS；种子脚本需要看到全部成绩以判断是否已初始化。
+    # 连接本身仍是 sysadmin，设置会话上下文只是让 SELECT 通过 RLS。
+    cur = conn.cursor()
+    cur.execute("EXEC sys.sp_set_session_context @key=N'role', @value=N'affairs'")
+    conn.commit()
     return conn
 
 
@@ -365,20 +370,31 @@ def main() -> None:
     teacher_aid = accounts["T0000001"]
     affairs_aid = accounts["A0000001"]
 
-    # 开课审批：调用存储过程，走真实业务规则
-    cur.execute("""
-        DECLARE @sid INT, @aid BIGINT;
-        EXEC dbo.sp_OpenSection @教师工号=N'T0000001', @课程号=N'CS000060', @学期号=?,
-             @上课时间=N'2:5-6', @上课地点=N'教3-201', @容量=50, @操作人账号=?,
-             @教学班号=@sid OUTPUT, @审批号=@aid OUTPUT;
-        SELECT @sid AS sid, @aid AS aid;
-    """, current, teacher_aid)
-    while cur.description is None:
-        if not cur.nextset():
-            break
-    row = cur.fetchone()
-    conn.commit()
-    print(f"[approval] 开课 教学班={row[0]} 审批={row[1]}" if row else "[approval] 开课 skip")
+    # 开课审批：调用存储过程，走真实业务规则；已存在则跳过，保证可重复执行
+    existing_open = fetch(conn, """
+        SELECT TOP (1) s.教学班号, a.审批号
+        FROM dbo.教学班 s
+        LEFT JOIN dbo.审批单 a ON a.业务类型=N'开课'
+             AND a.业务键=CAST(s.教学班号 AS VARCHAR(20))
+        WHERE s.课程号=N'CS000060' AND s.学期号=?
+        ORDER BY s.教学班号
+    """, current)
+    if existing_open:
+        print(f"[approval] 开课 skip 教学班={existing_open[0][0]}")
+    else:
+        cur.execute("""
+            DECLARE @sid INT, @aid BIGINT;
+            EXEC dbo.sp_OpenSection @教师工号=N'T0000001', @课程号=N'CS000060', @学期号=?,
+                 @上课时间=N'2:5-6', @上课地点=N'教3-201', @容量=50, @操作人账号=?,
+                 @教学班号=@sid OUTPUT, @审批号=@aid OUTPUT;
+            SELECT @sid AS sid, @aid AS aid;
+        """, current, teacher_aid)
+        while cur.description is None:
+            if not cur.nextset():
+                break
+        row = cur.fetchone()
+        conn.commit()
+        print(f"[approval] 开课 教学班={row[0]} 审批={row[1]}" if row else "[approval] 开课 skip")
 
     # 成绩发布审批：直接建单，指向 CS000002 教学班
     cur.execute("""
@@ -399,17 +415,24 @@ def main() -> None:
         sec_full = full[0][0]
         cur.execute("UPDATE dbo.教学班 SET 容量 = 已选人数 WHERE 教学班号 = ?", sec_full)
         conn.commit()
-        cur.execute("""
-            DECLARE @aid BIGINT;
-            EXEC dbo.sp_SpecialEnroll @学号=N'2026001001', @教学班号=?, @理由=N'毕业年级补修，容量已满',
-                 @操作人=?, @审批号=@aid OUTPUT;
-            SELECT @aid;
-        """, sec_full, student_aid)
-        while cur.description is None:
-            if not cur.nextset():
-                break
-        print(f"[approval] 特殊选课 教学班={sec_full} 审批={cur.fetchone()[0]}")
-        conn.commit()
+        if fetch(conn, """
+            SELECT COUNT(1) FROM dbo.审批单
+            WHERE 业务类型=N'特殊选课'
+              AND 业务键=CONCAT('2026001001:', ?) AND 状态=N'待审批'
+        """, sec_full)[0][0]:
+            print(f"[approval] 特殊选课 skip 教学班={sec_full}")
+        else:
+            cur.execute("""
+                DECLARE @aid BIGINT;
+                EXEC dbo.sp_SpecialEnroll @学号=N'2026001001', @教学班号=?, @理由=N'毕业年级补修，容量已满',
+                     @操作人=?, @审批号=@aid OUTPUT;
+                SELECT @aid;
+            """, sec_full, student_aid)
+            while cur.description is None:
+                if not cur.nextset():
+                    break
+            print(f"[approval] 特殊选课 教学班={sec_full} 审批={cur.fetchone()[0]}")
+            conn.commit()
 
     # 成绩更正：选一条 2026001001 的已发布成绩
     published = fetch(conn, """
@@ -419,17 +442,25 @@ def main() -> None:
         ORDER BY g.发布时间 DESC
     """)
     if published:
-        cur.execute("""
-            DECLARE @aid BIGINT;
-            EXEC dbo.sp_RequestScoreCorrection @选课号=?, @新分=90, @理由=N'期末卷面复核后更正',
-                 @操作人=?, @审批号=@aid OUTPUT;
-            SELECT @aid;
-        """, published[0][0], student_aid)
-        while cur.description is None:
-            if not cur.nextset():
-                break
-        print(f"[approval] 成绩更正 审批={cur.fetchone()[0]}")
-        conn.commit()
+        pending_corr = fetch(conn, """
+            SELECT COUNT(1) FROM dbo.审批单
+            WHERE 业务类型=N'成绩更正'
+              AND 业务键 LIKE CONCAT(?, ':%') AND 状态=N'待审批'
+        """, published[0][0])[0][0]
+        if pending_corr:
+            print(f"[approval] 成绩更正 skip 选课号={published[0][0]}")
+        else:
+            cur.execute("""
+                DECLARE @aid BIGINT;
+                EXEC dbo.sp_RequestScoreCorrection @选课号=?, @新分=90, @理由=N'期末卷面复核后更正',
+                     @操作人=?, @审批号=@aid OUTPUT;
+                SELECT @aid;
+            """, published[0][0], student_aid)
+            while cur.description is None:
+                if not cur.nextset():
+                    break
+            print(f"[approval] 成绩更正 审批={cur.fetchone()[0]}")
+            conn.commit()
 
     # ---------- 8. 日志 ----------
     if fetch(conn, "SELECT COUNT(1) FROM dbo.操作日志")[0][0] < 50:
