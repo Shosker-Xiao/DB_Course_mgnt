@@ -10,7 +10,8 @@ def list_scores(conn: Connection, section_id: int, page: int, size: int) -> tupl
     rows = query_all(conn, """
         SELECT e.选课号 AS enrollment_id, st.学号 AS student_id, st.姓名 AS name,
                st.班号 AS class_no, g.平时成绩 AS usual, g.期末成绩 AS final,
-               g.总评 AS total, g.绩点 AS gpa, ISNULL(g.状态, N'未录入') AS status,
+               g.总评 AS total, g.绩点 AS gpa, CASE WHEN g.状态=N'未录入' AND g.总评 IS NOT NULL THEN N'待提交'
+                    ELSE ISNULL(g.状态, N'未录入') END AS status,
                ISNULL(g.版本号, 0) AS version, g.备注 AS remark,
                g.录入人类型 AS entered_by_type, g.录入人工号 AS entered_by,
                g.教师审核时间 AS teacher_reviewed_at, g.发布时间 AS published_at
@@ -41,7 +42,8 @@ def save_score(conn: Connection, section_id: int, enrollment_id: int,
 def score_detail(conn: Connection, enrollment_id: int) -> dict | None:
     return query_one(conn, """
         SELECT e.选课号 AS enrollment_id, g.平时成绩 AS usual, g.期末成绩 AS final,
-               g.总评 AS total, g.绩点 AS gpa, ISNULL(g.状态, N'未录入') AS status,
+               g.总评 AS total, g.绩点 AS gpa, CASE WHEN g.状态=N'未录入' AND g.总评 IS NOT NULL THEN N'待提交'
+                    ELSE ISNULL(g.状态, N'未录入') END AS status,
                ISNULL(g.版本号, 0) AS version, g.备注 AS remark
         FROM dbo.选课 e LEFT JOIN dbo.成绩 g ON g.选课号=e.选课号
         WHERE e.选课号=:eid
@@ -103,7 +105,7 @@ def request_publish(conn: Connection, section_id: int, operator: int) -> int:
         OUTPUT INSERTED.审批号, INSERTED.学期号
         SELECT N'成绩发布', CAST(:sid AS VARCHAR(20)), s.学期号, :aid, N'待审批', N'教务审批',
                CONCAT(c.课程名, N' ', s.班序, N' 班成绩发布申请'),
-               CONCAT('publish-', :sid)
+               CONCAT('publish-', CONVERT(VARCHAR(36), NEWID()))
         FROM dbo.教学班 s JOIN dbo.课程 c ON c.课程号=s.课程号
         WHERE s.教学班号=:sid
     """, {"sid": section_id, "aid": operator})
@@ -178,7 +180,8 @@ def distribution(conn: Connection, section_id: int | None = None,
 def section_score_summary(conn: Connection, section_id: int) -> dict:
     return query_one(conn, """
         SELECT COUNT(1) AS total,
-               SUM(CASE WHEN g.状态=N'未录入' OR g.状态 IS NULL THEN 1 ELSE 0 END) AS not_entered,
+               SUM(CASE WHEN g.状态 IS NULL OR (g.状态=N'未录入' AND g.总评 IS NULL) THEN 1 ELSE 0 END) AS not_entered,
+               SUM(CASE WHEN g.状态=N'未录入' AND g.总评 IS NOT NULL THEN 1 ELSE 0 END) AS draft,
                SUM(CASE WHEN g.状态=N'待教师审核' THEN 1 ELSE 0 END) AS pending_teacher,
                SUM(CASE WHEN g.状态=N'待教务审核' THEN 1 ELSE 0 END) AS pending_affairs,
                SUM(CASE WHEN g.状态=N'已发布' THEN 1 ELSE 0 END) AS published,

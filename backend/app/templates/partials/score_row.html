@@ -1,5 +1,5 @@
 {% from "components/badge.html" import badge %}
-{% set editable = row and row.status in ('未录入', '待教师审核', '已退回') and actor.current_role in ('teacher', 'ta') %}
+{% set editable = row and row.status in ('未录入', '待提交', '已退回') and actor.current_role in ('teacher', 'ta') %}
 <tr id="score-row-{{ row.enrollment_id }}">
   <td>{{ row.student_id }}</td>
   <td>{{ row.name }}</td>
@@ -30,3 +30,4 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
   </td>
 </tr>
+{% if refresh_summary %}<template>{% include "partials/score_summary.html" %}</template>{% endif %}

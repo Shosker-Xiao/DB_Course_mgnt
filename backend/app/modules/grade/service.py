@@ -36,7 +36,7 @@ class GradeService:
         }
 
     def submit(self, actor: Actor, section_id: int) -> int:
-        actor.require("score.entry")
+        actor.require("score.review")
         with uow(actor) as conn:
             ensure_section_scope(conn, actor, section_id)
             return repo.submit_scores(conn, section_id, actor.account_id)
@@ -57,7 +57,7 @@ class GradeService:
             return repo.publish_scores(conn, section_id, actor.account_id)
 
     def request_publish(self, actor: Actor, section_id: int) -> int:
-        actor.require("score.entry")
+        actor.require("score.review")
         with uow(actor) as conn:
             ensure_section_scope(conn, actor, section_id)
             return repo.request_publish(conn, section_id, actor.account_id)

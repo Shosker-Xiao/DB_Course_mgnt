@@ -4,8 +4,8 @@ from pydantic import BaseModel, Field
 
 
 class ScoreSaveIn(BaseModel):
-    usual: float | None = Field(default=None, ge=0, le=100)
-    final: float | None = Field(default=None, ge=0, le=100)
+    usual: float = Field(ge=0, le=100)
+    final: float = Field(ge=0, le=100)
 
 
 class ReviewIn(BaseModel):
