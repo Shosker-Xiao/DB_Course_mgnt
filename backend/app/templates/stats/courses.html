@@ -30,7 +30,7 @@
     <div class="card h-100"><div class="card-header">说明</div><div class="card-body small text-muted">
       <p>数据来源：<code>vw_CourseStats</code> 与 <code>sp_StatsCourse</code>。</p>
       <p>“平均分”“及格率”只统计状态为“已发布”的成绩，避免把未审核成绩算进报表。</p>
-      <p>导出文件由 openpyxl 生成，可直接用于课程设计报告。</p>
+      <p>导出当前学期和学院的课程统计表，包含课程门数、选课人数、平均分和及格率。</p>
       <form id="export-form" class="d-none">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="kind" value="courses">

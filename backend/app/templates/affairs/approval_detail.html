@@ -3,7 +3,7 @@
 {% block title %}审批详情{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>审批单 #{{ data.approval_id }}</h1><div class="sub">{{ data.business_type }} · {{ data.submitter }} 提交于 {{ data.submitted_at|dt }}</div></div>
+  <div><h1>审批单 #{{ data.approval_id }}</h1><div class="sub meta-line"><span>{{ data.business_type }}</span><span>{{ data.submitter }} 提交于 {{ data.submitted_at|dt }}</span></div></div>
   <a class="btn btn-outline-secondary btn-sm" href="/affairs/approvals">返回待办</a>
 </div>
 

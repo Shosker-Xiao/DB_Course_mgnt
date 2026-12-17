@@ -1,15 +1,19 @@
 <header class="topbar">
-  <a class="brand" href="/">课程管理系统</a>
+  <button class="nav-toggle" type="button" data-sidebar-toggle aria-label="打开导航"
+          aria-controls="app-sidebar" aria-expanded="false">
+    <span aria-hidden="true">☰</span>
+  </button>
+  <a class="mobile-brand" href="/">课程管理</a>
   <form class="top-search" action="/search" method="get" role="search">
-    <input class="form-control" type="search" name="keyword" placeholder="搜索课程、课程号…" aria-label="全局搜索">
+    <input class="form-control" type="search" name="keyword" placeholder="搜索课程、课程号或教师" aria-label="全局搜索">
   </form>
   <div class="top-actions">
-    <a href="/assistant" title="智能助手">智能助手</a>
+    <a class="top-link" href="/assistant">智能助手</a>
     <div class="dropdown">
-      <button class="btn btn-sm p-0 d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+      <button class="btn btn-sm p-0 d-flex align-items-center gap-2 user-menu" data-bs-toggle="dropdown" aria-expanded="false">
         <span class="avatar">{{ (actor.name or actor.username)[:1] }}</span>
         <span class="user-name">{{ actor.name }}</span>
-        <span class="badge bg-light text-dark">{{ role_label(actor.current_role) }}</span>
+        <span class="badge">{{ role_label(actor.current_role) }}</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li><a class="dropdown-item" href="/profile">个人中心</a></li>

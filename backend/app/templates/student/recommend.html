@@ -9,8 +9,8 @@
       <h3>{{ r.课程名 }}</h3>
       <span class="badge badge-status badge-soft-info">{{ r.推荐分 }} 分</span>
     </div>
-    <div class="meta">{{ r.课程号 }} · {{ r.学分 }} 学分 · {{ r.课程性质 }}</div>
-    <div class="meta">{{ r.教师 or '待指派' }} · {{ r.上课时间 or '-' }} · {{ r.上课地点 or '-' }}</div>
+    <div class="meta meta-line"><span>{{ r.课程号 }}</span><span>{{ r.学分 }} 学分</span><span>{{ r.课程性质 }}</span></div>
+    <div class="meta meta-line"><span>{{ r.教师 or '待指派' }}</span><span>{{ r.上课时间 or '-' }}</span><span>{{ r.上课地点 or '-' }}</span></div>
     <div class="reason">{{ r.推荐理由 }}</div>
     <form method="post" action="/student/recommend/select" class="mt-auto">
       <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -297,5 +297,6 @@ Start-Service MSSQLSERVER
 - [数据库对象手册](docs/03-数据库对象手册.md)（23 表 / 8 视图 / 8 函数 / 25 过程 / 7 触发器）
 - [测试与评测说明](docs/04-测试与评测说明.md)
 - [交付清单](docs/05-交付清单.md)
+- [界面设计说明](docs/06-界面设计说明.md)
 - [ADR：不用 ORM](docs/adr/0001-no-orm.md) · [HTMX 而非 SPA](docs/adr/0002-htmx-over-spa.md) · [模糊查询 DSL](docs/adr/0003-dsl-for-fuzzy-query.md)
 - 在线 OpenAPI：`/api/docs`、`/api/openapi.json`

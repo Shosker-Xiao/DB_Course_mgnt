@@ -680,7 +680,7 @@ def stats_courses(request: Request, actor: Actor = Depends(get_actor)):
         "xAxis": {"type": "category", "data": [d.get("分数段") for d in distribution]},
         "yAxis": {"type": "value", "name": "人数"},
         "series": [{"type": "bar", "data": [d.get("人数") for d in distribution],
-                    "itemStyle": {"color": "#2f6feb"}, "barMaxWidth": 48}],
+                    "itemStyle": {"color": "#163d33"}, "barMaxWidth": 48}],
     }, ensure_ascii=False)
     return render(request, "stats/courses.html", {
         "title": "课程统计", "data": data, "semesters": semesters,

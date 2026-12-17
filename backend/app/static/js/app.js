@@ -44,4 +44,24 @@
   document.body.addEventListener("htmx:afterSwap", function () {
     if (window.initCharts) { window.initCharts(); }
   });
+
+  const navToggle = document.querySelector("[data-sidebar-toggle]");
+  function setNav(open) {
+    document.body.classList.toggle("nav-open", open);
+    if (navToggle) { navToggle.setAttribute("aria-expanded", String(open)); }
+  }
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-sidebar-toggle]")) {
+      setNav(!document.body.classList.contains("nav-open"));
+      return;
+    }
+    if (event.target.closest("[data-sidebar-close]") || event.target.closest(".sidebar .nav-link")) {
+      setNav(false);
+    }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+      setNav(false);
+    }
+  });
 })();

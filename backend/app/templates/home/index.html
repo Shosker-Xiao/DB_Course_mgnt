@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>你好，{{ actor.name }}</h1>
-    <div class="sub">{{ role_label(actor.current_role) }} · 今天是 {{ request.state.request_id and '' }}课程管理系统工作台</div>
+    <div class="sub">{{ role_label(actor.current_role) }}工作台</div>
   </div>
 </div>
 
@@ -47,7 +47,7 @@
           {% for rec in recs %}
             <div class="mb-3 pb-2 border-bottom">
               <div class="d-flex justify-content-between"><strong>{{ rec.课程名 }}</strong><span class="text-muted">{{ rec.学分 }} 学分</span></div>
-              <div class="small text-muted">{{ rec.教师 or '-' }} · {{ rec.推荐分 }} 分</div>
+              <div class="small text-muted meta-line"><span>{{ rec.教师 or '-' }}</span><span>{{ rec.推荐分 }} 分</span></div>
               <div class="small text-secondary">{{ rec.推荐理由 }}</div>
             </div>
           {% else %}<div class="empty">暂无推荐</div>{% endfor %}

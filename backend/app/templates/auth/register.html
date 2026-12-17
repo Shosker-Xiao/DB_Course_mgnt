@@ -4,36 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学生注册 · 课程管理系统</title>
+  <link rel="stylesheet" href="/static/vendor/fonts/lxgw-wenkai/lxgw-wenkai.css">
   <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="/static/css/components.css">
 </head>
-<body>
-  <main class="login-wrap">
-    <div class="login-card">
-      <h1>学生注册</h1>
-      <p class="text-muted mb-4">需与教务系统中的学号、姓名一致；提交后由教务审核</p>
-      {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
-      {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-      {% if not success %}
-      <form method="post" action="/register">
-        <div class="row g-2">
-          <div class="col-12"><label class="form-label" for="student_id">学号</label>
-            <input class="form-control" id="student_id" name="student_id" maxlength="10" value="{{ student_id or '' }}" required></div>
-          <div class="col-12"><label class="form-label" for="name">姓名</label>
-            <input class="form-control" id="name" name="name" maxlength="30" value="{{ name or '' }}" required></div>
-          <div class="col-12"><label class="form-label" for="username">登录用户名</label>
-            <input class="form-control" id="username" name="username" maxlength="40" value="{{ username or '' }}" required></div>
-          <div class="col-12"><label class="form-label" for="password">密码</label>
-            <input class="form-control" id="password" name="password" type="password" minlength="10" required></div>
-          <div class="col-12"><label class="form-label" for="confirm">确认密码</label>
-            <input class="form-control" id="confirm" name="confirm" type="password" minlength="10" required></div>
-          <div class="col-12 mt-2"><button class="btn btn-brand w-100" type="submit">提交注册</button></div>
+<body class="auth-body">
+  <main class="auth-shell">
+    <section class="auth-cover" aria-label="注册说明">
+      <div class="auth-cover-top">
+        <a class="auth-brand" href="/">
+          <span class="brand-seal brand-seal--large" aria-hidden="true">课</span>
+          <span>课程管理</span>
+        </a>
+        <p class="auth-kicker">学生账号</p>
+        <h1>登记学籍<br>从一次核对开始。</h1>
+        <p class="auth-lead">提交后由教务审核。审核通过，就可以登录选课、查看课表与成绩。</p>
+      </div>
+      <ul class="auth-notes">
+        <li>学号、姓名需与教务系统里的学籍信息一致。</li>
+        <li>登录用户名用于登录，不能与已有账号重复。</li>
+        <li>密码至少 10 位，并同时包含字母与数字。</li>
+      </ul>
+    </section>
+
+    <section class="auth-panel" aria-label="注册表单">
+      <div class="auth-form">
+        <div class="auth-form-head">
+          <span class="auth-step">注册</span>
+          <h2>登记学生账号</h2>
+          <p>填写与学籍一致的信息，等待教务审核。</p>
         </div>
-      </form>
-      {% endif %}
-      <div class="text-center mt-3"><a href="/login">返回登录</a></div>
-    </div>
+        {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+        {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        {% if not success %}
+        <form method="post" action="/register">
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label" for="student_id">学号</label>
+              <input class="form-control" id="student_id" name="student_id" maxlength="10" value="{{ student_id or '' }}" required></div>
+            <div class="col-12"><label class="form-label" for="name">姓名</label>
+              <input class="form-control" id="name" name="name" maxlength="30" value="{{ name or '' }}" required></div>
+            <div class="col-12"><label class="form-label" for="username">登录用户名</label>
+              <input class="form-control" id="username" name="username" maxlength="40" value="{{ username or '' }}" required></div>
+            <div class="col-sm-6"><label class="form-label" for="password">密码</label>
+              <input class="form-control" id="password" name="password" type="password" minlength="10" required></div>
+            <div class="col-sm-6"><label class="form-label" for="confirm">确认密码</label>
+              <input class="form-control" id="confirm" name="confirm" type="password" minlength="10" required></div>
+          </div>
+          <button class="btn btn-brand w-100 auth-submit mt-4" type="submit">提交注册</button>
+        </form>
+        {% endif %}
+        <div class="auth-links">
+          <a href="/login">返回登录</a>
+          <a href="/api/docs">接口文档</a>
+        </div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

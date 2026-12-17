@@ -1,51 +1,62 @@
 {% macro nav(path, label, icon) -%}
-  <a class="nav-link {{ 'active' if path == '/' and path == request.url.path or (path != '/' and request.url.path.startswith(path)) }}" href="{{ path }}">
-    <span class="nav-icon">{{ icon }}</span><span>{{ label }}</span>
+  {% set active = (path == '/' and request.url.path == '/') or (path != '/' and request.url.path.startswith(path)) %}
+  <a class="nav-link {{ 'active' if active }}" href="{{ path }}" {% if active %}aria-current="page"{% endif %}>
+    <span class="nav-icon" aria-hidden="true"></span><span>{{ label }}</span>
   </a>
 {%- endmacro %}
-<aside class="sidebar" aria-label="侧边导航">
-  {{ nav('/', '首页', '⌂') }}
+<aside class="sidebar" id="app-sidebar" aria-label="侧边导航">
+  <a class="brand" href="/" aria-label="课程管理系统首页">
+    <span class="brand-seal" aria-hidden="true">课</span>
+    <span class="brand-text">
+      <span class="brand-name">课程管理</span>
+      <span class="brand-sub">教务登记册</span>
+    </span>
+  </a>
 
-  {% if actor.current_role in ('student', 'ta') %}
-    <div class="nav-group">学习</div>
-    {{ nav('/student/courses', '选课 / 退课', '▤') }}
-    {{ nav('/student/schedule', '我的课表', '▦') }}
-    {{ nav('/student/grades', '我的成绩', '✓') }}
-    {{ nav('/student/plan', '培养方案', '◈') }}
-    {{ nav('/student/recommend', '课程推荐', '★') }}
-  {% endif %}
+  <nav class="sidebar-nav" aria-label="主导航">
+    {{ nav('/', '首页', '⌂') }}
 
-  {% if actor.current_role in ('teacher', 'ta') %}
-    <div class="nav-group">教学</div>
-    {{ nav('/teacher/sections', '我的教学班', '▤') }}
-  {% endif %}
+    {% if actor.current_role in ('student', 'ta') %}
+      <div class="nav-group">学习</div>
+      {{ nav('/student/courses', '选课 / 退课', '▤') }}
+      {{ nav('/student/schedule', '我的课表', '▦') }}
+      {{ nav('/student/grades', '我的成绩', '✓') }}
+      {{ nav('/student/plan', '培养方案', '◈') }}
+      {{ nav('/student/recommend', '课程推荐', '★') }}
+    {% endif %}
 
-  {% if actor.current_role in ('affairs', 'sysadmin') %}
-    <div class="nav-group">教务</div>
-    {{ nav('/affairs/approvals', '审批中心', '⌘') }}
-    {{ nav('/affairs/courses', '课程库', '▥') }}
-    {{ nav('/affairs/sections', '教学班', '▤') }}
-    {{ nav('/affairs/semesters', '学期管理', '◷') }}
-    {{ nav('/affairs/students', '学生与导入', '☷') }}
-    {{ nav('/affairs/plans', '培养方案', '◈') }}
-    {{ nav('/stats/courses', '统计报表', '▧') }}
-  {% endif %}
+    {% if actor.current_role in ('teacher', 'ta') %}
+      <div class="nav-group">教学</div>
+      {{ nav('/teacher/sections', '我的教学班', '▤') }}
+    {% endif %}
 
-  {% if actor.current_role in ('auditor', 'sysadmin') %}
-    <div class="nav-group">审计</div>
-    {{ nav('/audit/logs', '操作日志', '☰') }}
-    {{ nav('/audit/login-logs', '登录日志', '◷') }}
-    {{ nav('/audit/stats', '审计统计', '◔') }}
-  {% endif %}
+    {% if actor.current_role in ('affairs', 'sysadmin') %}
+      <div class="nav-group">教务</div>
+      {{ nav('/affairs/approvals', '审批中心', '⌘') }}
+      {{ nav('/affairs/courses', '课程库', '▥') }}
+      {{ nav('/affairs/sections', '教学班', '▤') }}
+      {{ nav('/affairs/semesters', '学期管理', '◷') }}
+      {{ nav('/affairs/students', '学生与导入', '☷') }}
+      {{ nav('/affairs/plans', '培养方案', '◈') }}
+      {{ nav('/stats/courses', '统计报表', '▧') }}
+    {% endif %}
 
-  {% if actor.current_role == 'sysadmin' %}
-    <div class="nav-group">系统</div>
-    {{ nav('/admin/users', '账号管理', '☺') }}
-    {{ nav('/admin/roles', '角色权限', '⚿') }}
-  {% endif %}
+    {% if actor.current_role in ('auditor', 'sysadmin') %}
+      <div class="nav-group">审计</div>
+      {{ nav('/audit/logs', '操作日志', '☰') }}
+      {{ nav('/audit/login-logs', '登录日志', '◷') }}
+      {{ nav('/audit/stats', '审计统计', '◔') }}
+    {% endif %}
 
-  <div class="nav-group">通用</div>
-  {{ nav('/search', '全局检索', '⌕') }}
-  {{ nav('/assistant', '智能助手', '✦') }}
-  {{ nav('/profile', '个人中心', '☺') }}
+    {% if actor.current_role == 'sysadmin' %}
+      <div class="nav-group">系统</div>
+      {{ nav('/admin/users', '账号管理', '☺') }}
+      {{ nav('/admin/roles', '角色权限', '⚿') }}
+    {% endif %}
+
+    <div class="nav-group">通用</div>
+    {{ nav('/search', '全局检索', '⌕') }}
+    {{ nav('/assistant', '智能助手', '✦') }}
+    {{ nav('/profile', '个人中心', '☺') }}
+  </nav>
 </aside>
