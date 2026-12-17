@@ -1,0 +1,20 @@
+{% macro pager(page, pages, total, base_url, query='') -%}
+<div class="list-footer">
+  <div class="text-muted small">共 {{ total }} 条 · 第 {{ page }} / {{ pages if pages else 1 }} 页</div>
+  {% if pages and pages > 1 %}
+  <nav class="list-pager" aria-label="分页">
+    {% if page > 1 %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ base_url }}?{{ query }}{{ '&' if query else '' }}page={{ page - 1 }}">上一页</a>
+    {% else %}
+      <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">上一页</span>
+    {% endif %}
+    <span class="list-pager-current">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ base_url }}?{{ query }}{{ '&' if query else '' }}page={{ page + 1 }}">下一页</a>
+    {% else %}
+      <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">下一页</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+{%- endmacro %}

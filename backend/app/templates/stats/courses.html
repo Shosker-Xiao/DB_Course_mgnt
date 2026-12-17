@@ -1,7 +1,14 @@
 {% extends "base.html" %}
+{% from "components/pager.html" import pager %}
 {% block title %}课程统计{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>课程统计</h1><div class="sub">按学期与学院聚合；分数段只统计已发布成绩</div></div></div>
+<div class="page-head">
+  <div><h1>课程统计</h1><div class="sub">按学期与学院聚合；分数段只统计已发布成绩</div></div>
+  <div class="d-flex align-items-center gap-2">
+    <span id="export-status" class="small text-muted" role="status" aria-live="polite"></span>
+    <a class="btn btn-outline-secondary btn-sm" href="#" data-export onclick="event.preventDefault(); exportFile('courses', this)">导出 Excel</a>
+  </div>
+</div>
 <form class="filter-bar row g-2 align-items-end" method="get" action="/stats/courses">
   <div class="col-md-3"><label class="form-label" for="semester">学期</label>
     <select class="form-select form-select-sm" id="semester" name="semester">
@@ -13,13 +20,12 @@
       {% for c in colleges %}<option value="{{ c.学院号 }}" {{ 'selected' if c.学院号 == college }}>{{ c.学院名 }}</option>{% endfor %}
     </select></div>
   <div class="col-md-3"><button class="btn btn-brand btn-sm" type="submit">查询</button></div>
-  <div class="col-md-3 text-end"><a class="btn btn-outline-secondary btn-sm" href="#" data-export onclick="event.preventDefault(); exportFile('courses', this)">导出 Excel</a></div>
 </form>
 
 <div class="row g-3">
   <div class="col-lg-7">
     <div class="stat-grid">
-      <div class="stat-card"><div class="label">课程门数</div><div class="value">{{ data.rows|length }}</div><div class="hint">{{ semester }}</div></div>
+      <div class="stat-card"><div class="label">课程门数</div><div class="value">{{ total_rows }}</div><div class="hint">{{ semester }}</div></div>
       <div class="stat-card"><div class="label">选课人次</div><div class="value">{{ data.rows|sum(attribute='选课人数') }}</div><div class="hint">已选状态</div></div>
     </div>
     <div class="card"><div class="card-header">分数段分布</div><div class="card-body">
@@ -27,7 +33,7 @@
     </div></div>
   </div>
   <div class="col-lg-5">
-    <div class="card h-100"><div class="card-header">说明</div><div class="card-body small text-muted">
+    <div class="card"><div class="card-header">说明</div><div class="card-body small text-muted">
       <p>数据来源：<code>vw_CourseStats</code> 与 <code>sp_StatsCourse</code>。</p>
       <p>“平均分”“及格率”只统计状态为“已发布”的成绩，避免把未审核成绩算进报表。</p>
       <p>导出当前学期和学院的课程统计表，包含课程门数、选课人数、平均分和及格率。</p>
@@ -37,8 +43,6 @@
         <input type="hidden" name="semester_id" value="{{ semester }}">
         <input type="hidden" name="college_id" value="{{ college }}">
       </form>
-      <button class="btn btn-brand btn-sm" type="button" data-export onclick="exportFile('courses', this)">导出课程统计（Excel）</button>
-      <div id="export-status" class="small text-muted mt-2" role="status" aria-live="polite"></div>
     </div></div>
   </div>
 </div>
@@ -48,7 +52,7 @@
     <caption class="visually-hidden">课程统计表</caption>
     <thead><tr><th>课程号</th><th>课程名</th><th>学分</th><th>性质</th><th>学院</th><th>教学班数</th><th>选课人数</th><th>平均分</th><th>及格率</th></tr></thead>
     <tbody>
-    {% for r in data.rows %}
+    {% for r in table_rows %}
       <tr><td class="text-muted">{{ r.课程号 }}</td><td>{{ r.课程名 }}</td><td>{{ r.学分 }}</td>
         <td>{{ r.课程性质 }}</td><td>{{ r.开课学院 }}</td><td>{{ r.教学班数 }}</td>
         <td>{{ r.选课人数 }}</td><td>{{ r.平均分 if r.平均分 is not none else '-' }}</td>
@@ -57,6 +61,7 @@
     </tbody>
   </table>
 </div>
+{{ pager(page, pages, total_rows, '/stats/courses', 'semester=' ~ (semester|urlencode) ~ '&college=' ~ ((college or '')|urlencode)) }}
 {% endblock %}
 {% block scripts %}
 <script>

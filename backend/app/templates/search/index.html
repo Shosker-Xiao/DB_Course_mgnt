@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/pager.html" import pager %}
 {% block title %}全局检索{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>全局检索</h1><div class="sub">多条件筛选 + 课程对比；排序字段走白名单</div></div></div>
@@ -31,7 +32,7 @@
     </tbody>
   </table>
 </div>
-<div class="text-muted small mt-2">共 {{ total }} 门课程</div>
+{{ pager(page, pages, total, '/search', 'keyword=' ~ (keyword|urlencode) ~ '&college=' ~ (college|urlencode) ~ '&nature=' ~ (nature|urlencode)) }}
 {% endif %}
 
 <div class="card mt-3"><div class="card-header">课程对比</div><div class="card-body">

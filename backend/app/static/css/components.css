@@ -93,10 +93,38 @@
   letter-spacing: .04em;
   border-bottom: 1px solid var(--pine);
 }
+@media (max-width: 1366px) {
+  .table { font-size: 13px; }
+  .table > :not(caption) > * > * { padding: .6rem .56rem; }
+}
 .table-hover tbody tr:hover { background: rgba(22, 61, 51, .055); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table a { font-weight: 400; }
 .table caption { color: var(--muted); }
+.table-cell-wrap { white-space: normal; }
+.truncate {
+  display: inline-block;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.list-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.list-pager-current { color: var(--muted); font-size: 12px; }
+.list-pager .btn.disabled { opacity: .45; pointer-events: none; }
 
 .badge-status {
   display: inline-block;
@@ -251,6 +279,7 @@
   font-family: var(--font-ui);
   font-size: 13.5px;
   line-height: 1.45;
+  white-space: nowrap;
 }
 .btn-brand {
   border-color: var(--pine);

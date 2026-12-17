@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/badge.html" import badge %}
+{% from "components/pager.html" import pager %}
 {% block title %}账号管理{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>账号管理</h1><div class="sub">审核学生注册、停用账号、授予/回收角色</div></div></div>
@@ -28,7 +29,8 @@
             {% endif %}
             <form method="post" action="/admin/users/{{ u.账号号 }}/roles" class="d-flex gap-1">
               <input type="hidden" name="csrf" value="{{ csrf }}">
-              <select class="form-select form-select-sm" name="role" style="width: 110px">
+              <select class="form-select form-select-sm" name="role" style="width: 110px" required>
+                <option value="" selected disabled>选择角色</option>
                 {% for r in roles %}<option value="{{ r.角色码 }}">{{ r.角色名 }}</option>{% endfor %}
               </select>
               <input type="hidden" name="action" value="grant">
@@ -41,5 +43,5 @@
     </tbody>
   </table>
 </div>
-<div class="text-muted small mt-2">共 {{ total }} 个账号</div>
+{{ pager(page, pages, total, '/admin/users', 'keyword=' ~ (keyword|urlencode)) }}
 {% endblock %}

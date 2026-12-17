@@ -63,6 +63,17 @@ def _current_semester(actor: Actor) -> str | None:
     return semesters[0]["学期号"] if semesters else None
 
 
+def _page_no(request: Request) -> int:
+    try:
+        return max(1, int(request.query_params.get("page", "1")))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _page_count(total: int, size: int) -> int:
+    return max(1, (total + size - 1) // size) if total else 1
+
+
 # ---------------- 登录 / 首页 ----------------
 @public_router.get("/login")
 def login_page(request: Request):
@@ -461,12 +472,14 @@ def approval_action(approval_id: int, actor: Actor = Depends(get_actor),
 def affairs_courses(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "affairs")
     keyword = request.query_params.get("keyword") or None
+    page = _page_no(request)
+    page_size = 20
     rows, total = academic.list_courses(actor, keyword=keyword, college_id=None,
-                                        nature=None, page=1, page_size=100)
+                                        nature=None, page=page, page_size=page_size)
     colleges, _ = academic.list_colleges(actor, 1, 20)
     return render(request, "affairs/courses.html", {
         "title": "课程库", "rows": rows, "total": total, "colleges": colleges,
-        "keyword": keyword or "",
+        "keyword": keyword or "", "page": page, "pages": _page_count(total, page_size),
     })
 
 
@@ -519,13 +532,16 @@ def affairs_sections(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "affairs")
     semester = request.query_params.get("semester") or _current_semester(actor)
     status = request.query_params.get("status") or None
+    page = _page_no(request)
+    page_size = 20
     rows, total = academic.list_sections(actor, semester_id=semester, course_id=None,
-                                         keyword=None, status=status, page=1, page_size=200)
+                                         keyword=None, status=status, page=page, page_size=page_size)
     semesters = academic.list_semesters(actor)
     teachers = academic.all_teachers(actor)
     return render(request, "affairs/sections.html", {
         "title": "教学班管理", "rows": rows, "total": total, "semesters": semesters,
         "teachers": teachers, "semester": semester, "status": status or "",
+        "page": page, "pages": _page_count(total, page_size),
     })
 
 
@@ -589,11 +605,14 @@ def affairs_set_current(semester_id: str, actor: Actor = Depends(get_actor)):
 def affairs_students(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "affairs")
     keyword = request.query_params.get("keyword") or None
+    page = _page_no(request)
+    page_size = 20
     rows, total = academic.list_students(actor, keyword=keyword, class_no=None,
-                                         page=1, page_size=50)
+                                         page=page, page_size=page_size)
     return render(request, "affairs/students.html", {
         "title": "学生名单与导入", "rows": rows, "total": total,
         "keyword": keyword or "", "report": None,
+        "page": page, "pages": _page_count(total, page_size),
     })
 
 
@@ -608,10 +627,11 @@ async def affairs_import_students(request: Request, actor: Actor = Depends(get_a
         report = transfer.import_students(actor, file.filename, data)
     except AppError as exc:
         error = exc.message
-    rows, total = academic.list_students(actor, keyword=None, class_no=None, page=1, page_size=50)
+    rows, total = academic.list_students(actor, keyword=None, class_no=None, page=1, page_size=20)
     return render(request, "affairs/students.html", {
         "title": "学生名单与导入", "rows": rows, "total": total, "keyword": "",
         "report": report, "err": error,
+        "page": 1, "pages": _page_count(total, 20),
     })
 
 
@@ -673,6 +693,13 @@ def stats_courses(request: Request, actor: Actor = Depends(get_actor)):
     semesters = academic.list_semesters(actor)
     colleges, _ = academic.list_colleges(actor, 1, 20)
     distribution = data.get("distribution") or []
+    all_rows = data.get("rows") or []
+    total_rows = len(all_rows)
+    page = _page_no(request)
+    page_size = 20
+    pages = _page_count(total_rows, page_size)
+    page = min(page, pages)
+    table_rows = all_rows[(page - 1) * page_size: page * page_size]
     import json
     chart_json = json.dumps({
         "tooltip": {"trigger": "axis"},
@@ -686,6 +713,8 @@ def stats_courses(request: Request, actor: Actor = Depends(get_actor)):
         "title": "课程统计", "data": data, "semesters": semesters,
         "colleges": colleges, "semester": semester, "college": college or "",
         "chart_json": chart_json,
+        "table_rows": table_rows, "total_rows": total_rows,
+        "page": page, "pages": pages,
     })
 
 
@@ -705,10 +734,18 @@ def stats_colleges(request: Request, actor: Actor = Depends(get_actor)):
 @router.get("/stats/teachers")
 def stats_teachers(request: Request, actor: Actor = Depends(get_actor)):
     semester = request.query_params.get("semester") or _current_semester(actor)
-    rows = stats_service.teacher_workload(actor, semester)
+    all_rows = stats_service.teacher_workload(actor, semester)
+    total = len(all_rows)
+    page = _page_no(request)
+    page_size = 20
+    pages = _page_count(total, page_size)
+    page = min(page, pages)
+    rows = all_rows[(page - 1) * page_size: page * page_size]
     semesters = academic.list_semesters(actor)
     return render(request, "stats/teachers.html", {
-        "title": "教师工作量", "rows": rows, "semesters": semesters, "semester": semester,
+        "title": "教师工作量", "rows": rows, "total": total,
+        "semesters": semesters, "semester": semester,
+        "page": page, "pages": pages,
     })
 
 
@@ -723,11 +760,14 @@ def audit_logs(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "auditor")
     module = request.query_params.get("module") or None
     result = request.query_params.get("result") or None
+    page = _page_no(request)
+    page_size = 20
     rows, total = audit.search(actor, account_id=None, module=module, action=None,
-                               start=None, end=None, result=result, page=1, page_size=100)
+                               start=None, end=None, result=result, page=page, page_size=page_size)
     return render(request, "audit/logs.html", {
         "title": "操作日志", "rows": rows, "total": total,
         "module": module or "", "result": result or "",
+        "page": page, "pages": _page_count(total, page_size),
     })
 
 
@@ -784,12 +824,15 @@ def audit_stats(request: Request, actor: Actor = Depends(get_actor)):
 @router.get("/admin/users")
 def admin_users(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "sysadmin")
+    page = _page_no(request)
+    page_size = 20
     rows, total = auth.list_users(actor, keyword=request.query_params.get("keyword"),
-                                  status=None, person_type=None, page=1, page_size=100)
+                                  status=None, person_type=None, page=page, page_size=page_size)
     roles = auth.list_roles(actor)
     return render(request, "admin/users.html", {
         "title": "账号管理", "rows": rows, "total": total, "roles": roles,
         "keyword": request.query_params.get("keyword") or "",
+        "page": page, "pages": _page_count(total, page_size),
     })
 
 
@@ -853,13 +896,26 @@ def search_page(request: Request, actor: Actor = Depends(get_actor)):
     nature = request.query_params.get("nature") or None
     rows = total = 0
     if keyword or college or nature:
+        page = _page_no(request)
+        page_size = 20
         rows, total = search_service.search(
             actor, keyword=keyword, college_id=college, nature=nature,
-            semester_id=None, sort=None, page=1, page_size=50)
+            semester_id=None, sort=None, page=page, page_size=page_size)
+        pages = _page_count(total, page_size)
+        if page > pages:
+            page = pages
+            rows, total = search_service.search(
+                actor, keyword=keyword, college_id=college, nature=nature,
+                semester_id=None, sort=None, page=page, page_size=page_size)
+    else:
+        page = 1
+        pages = 1
+        page_size = 20
     colleges, _ = academic.list_colleges(actor, 1, 20)
     return render(request, "search/index.html", {
         "title": "全局检索", "rows": rows, "total": total, "keyword": keyword or "",
         "college": college or "", "nature": nature or "", "colleges": colleges,
+        "page": page, "pages": pages, "page_size": page_size,
     })
 
 

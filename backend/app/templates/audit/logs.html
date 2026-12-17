@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/badge.html" import badge %}
+{% from "components/pager.html" import pager %}
 {% block title %}操作日志{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>操作日志</h1><div class="sub">只追加；审计员可查询，不可修改</div></div></div>
@@ -28,11 +29,11 @@
         <td><span class="badge badge-status badge-soft-info">{{ r.模块 }}</span></td>
         <td>{{ r.动作 }}</td><td class="text-muted small">{{ r.目标表 or '' }} {{ r.目标键 or '' }}</td>
         <td>{{ badge(r.结果) }}</td><td>{{ r.耗时毫秒 if r.耗时毫秒 is not none else '-' }} ms</td>
-        <td class="text-muted small">{{ r.请求ID or '-' }}</td>
+        <td class="text-muted small"><span class="truncate" title="{{ r.请求ID or '' }}">{{ r.请求ID or '-' }}</span></td>
       </tr>
     {% else %}<tr><td colspan="9"><div class="empty">没有日志</div></td></tr>{% endfor %}
     </tbody>
   </table>
 </div>
-<div class="text-muted small mt-2">共 {{ total }} 条（显示前 100 条）</div>
+{{ pager(page, pages, total, '/audit/logs', 'module=' ~ (module|urlencode) ~ '&result=' ~ (result|urlencode)) }}
 {% endblock %}

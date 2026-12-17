@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/badge.html" import badge %}
+{% from "components/pager.html" import pager %}
 {% block title %}教学班管理{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>教学班管理</h1><div class="sub">审批通过的开课申请会变为“可选”；可指派/更换主讲教师</div></div></div>
@@ -40,5 +41,5 @@
     </tbody>
   </table>
 </div>
-<div class="text-muted small mt-2">共 {{ total }} 个教学班</div>
+{{ pager(page, pages, total, '/affairs/sections', 'semester=' ~ (semester|urlencode) ~ '&status=' ~ (status|urlencode)) }}
 {% endblock %}
