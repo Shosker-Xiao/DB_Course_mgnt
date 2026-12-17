@@ -172,7 +172,7 @@ course-mgmt/
 ```powershell
 .\tasks.cmd seed
 .\tasks.cmd db:smoke        # 对象数量、函数、CHECK、触发器、RLS、满员拒绝（需先 seed，以 app_svc 执行）
-.\tasks.cmd test            # pytest（27 条：单元/API/集成/并发）
+.\tasks.cmd test            # pytest（29 条：单元/API/集成/并发）
 python scripts\smoke_http.py  # 6 角色页面与接口冒烟（需先 run）
 ```
 
