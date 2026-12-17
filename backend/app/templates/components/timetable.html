@@ -8,14 +8,15 @@
 ] %}
 <div class="timetable-scroll">
   <div class="timetable-grid{{ ' timetable-grid-compact' if compact }}">
-    <div class="tt-corner">节次</div>
-    {% for day in weekday_names %}<div class="tt-day">{{ day }}</div>{% endfor %}
+    <div class="tt-corner" style="grid-column: 1; grid-row: 1;">节次</div>
+    {% for day in weekday_names %}<div class="tt-day" style="grid-column: {{ loop.index + 1 }}; grid-row: 1;">{{ day }}</div>{% endfor %}
     {% for time in period_times[:periods] %}
-      <div class="tt-period">
+      {% set period_row = loop.index + 1 %}
+      <div class="tt-period" style="grid-column: 1; grid-row: {{ period_row }};">
         <strong>{{ loop.index }}</strong>
         <span>{{ time }}</span>
       </div>
-      {% for day in weekday_names %}<div class="tt-cell"></div>{% endfor %}
+      {% for day in weekday_names %}<div class="tt-cell" style="grid-column: {{ loop.index + 1 }}; grid-row: {{ period_row }};"></div>{% endfor %}
     {% endfor %}
     {% for slot in slots %}
       <div class="tt-course course-color-{{ slot.row.color }}"
