@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf }}">
   <title>{% block title %}{{ title or app_name }}{% endblock %} · {{ app_name }}</title>
-  <link rel="stylesheet" href="/static/vendor/fonts/lxgw-wenkai/lxgw-wenkai.css">
+  <link rel="stylesheet" href="/static/vendor/fonts/lxgw-wenkai/lxgw-wenkai.css?v=20261217c">
   <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/tokens.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/layout.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/components.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/print.css?v=20261217b">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=20261217c">
+  <link rel="stylesheet" href="/static/css/layout.css?v=20261217c">
+  <link rel="stylesheet" href="/static/css/components.css?v=20261217c">
+  <link rel="stylesheet" href="/static/css/print.css?v=20261217c">
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
@@ -30,8 +30,8 @@
   <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/static/vendor/htmx/htmx.min.js"></script>
   <script src="/static/vendor/echarts/echarts.min.js"></script>
-  <script src="/static/js/app.js?v=20261217b"></script>
-  <script src="/static/js/charts.js?v=20261217b"></script>
+  <script src="/static/js/app.js?v=20261217c"></script>
+  <script src="/static/js/charts.js?v=20261217c"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
