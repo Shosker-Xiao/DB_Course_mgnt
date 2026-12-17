@@ -67,7 +67,7 @@ Get-Service MSSQLSERVER
 .\tasks.cmd run
 ```
 
-浏览器访问 <http://127.0.0.1:8000>，接口文档 <http://127.0.0.1:8000/api/docs>（Swagger UI 与 ReDoc 资源已本地化到 `backend/app/static/vendor`，不依赖外网 CDN，内网/离线可用）。
+浏览器访问 <http://127.0.0.1:8000>。
 
 ### 1.7 演示账号
 
@@ -299,4 +299,3 @@ Start-Service MSSQLSERVER
 - [交付清单](docs/05-交付清单.md)
 - [界面设计说明](docs/06-界面设计说明.md)
 - [ADR：不用 ORM](docs/adr/0001-no-orm.md) · [HTMX 而非 SPA](docs/adr/0002-htmx-over-spa.md) · [模糊查询 DSL](docs/adr/0003-dsl-for-fuzzy-query.md)
-- 在线 OpenAPI：`/api/docs`、`/api/openapi.json`
