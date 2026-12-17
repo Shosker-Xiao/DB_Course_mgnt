@@ -124,7 +124,7 @@ course-mgmt/
 │  │  ├─ modules/                    # 13 个业务包：auth academic plan enrollment grade
 │  │  │                                approval ta statistics recommend search nlq transfer audit
 │  │  ├─ templates/                  # base + 登录/首页/学生/教师/教务/统计/审计/管理/助手
-│  │  └─ static/                     # Bootstrap 5.3 / HTMX 2 / ECharts 5（本地 vendored）+ 自定义 CSS/JS
+│  │  └─ static/                     # Bootstrap 5.3 / HTMX 2 / ECharts 5 / 本地字体 + 自定义 CSS/JS
 │  └─ tests/
 │     ├─ unit/                       # 解析器、密码/会话/CSRF
 │     ├─ api/                        # 登录、权限矩阵、分页、NLQ
@@ -145,10 +145,14 @@ course-mgmt/
 │  ├─ samples/                      # 导入模板（students.xlsx / courses.xml）
 │  └─ eval/nlq_cases.json
 ├─ docs/
+│  ├─ 00-项目总览与交接说明.md
 │  ├─ 02-接口说明.md
 │  ├─ 03-数据库对象手册.md
 │  ├─ 04-测试与评测说明.md
 │  ├─ 05-交付清单.md
+│  ├─ 06-界面设计说明.md
+│  ├─ 07-角色责任划分.md
+│  ├─ images/                    # 最终版界面截图
 │  └─ adr/
 ```
 
@@ -172,14 +176,14 @@ course-mgmt/
 ```powershell
 .\tasks.cmd seed
 .\tasks.cmd db:smoke        # 对象数量、函数、CHECK、触发器、RLS、满员拒绝（需先 seed，以 app_svc 执行）
-.\tasks.cmd test            # pytest（29 条：单元/API/集成/并发）
+.\tasks.cmd test            # pytest（50 条：单元/API/集成/并发/页面回归）
 python scripts\smoke_http.py  # 6 角色页面与接口冒烟（需先 run）
 ```
 
 本机实测结果：
 
 - `10_smoke_test.sql`：**全部通过**（23 表 / 8 视图 / 8+ 函数 / 25 过程 / 7 触发器；RLS 失败关闭；CHECK、四眼、成绩锁定、满员拒绝均生效）。
-- `pytest`：**29 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`；并覆盖已发布成绩绩点锁定、特殊选课幂等重试与驳回后重新申请）。
+- `pytest`：**50 passed**（含并发选课：两个学生抢 1 个名额，恰好 1 成功、1 个 `ENROLL_FULL`，`已选人数=1`；并覆盖已发布成绩绩点锁定、特殊选课幂等重试与驳回后重新申请、成绩汇总、页面回归和表单校验）。
 - `scripts/smoke_http.py`：**0 failures**（学生/助教/教师/教务/审计/管理员全部主要页面与接口 200）。
 - NLQ 规则引擎：8 类意图、示例问法均返回正确意图；低置信度返回候选意图。
 
@@ -293,9 +297,11 @@ Start-Service MSSQLSERVER
 
 ## 9. 文档索引
 
+- [项目总览与交接说明](docs/00-项目总览与交接说明.md)（架构、功能、验收、交接、答辩与迭代指南）
 - [接口说明](docs/02-接口说明.md)（含端点表、示例、错误码）
 - [数据库对象手册](docs/03-数据库对象手册.md)（23 表 / 8 视图 / 8 函数 / 25 过程 / 7 触发器）
 - [测试与评测说明](docs/04-测试与评测说明.md)
 - [交付清单](docs/05-交付清单.md)
 - [界面设计说明](docs/06-界面设计说明.md)
+- [角色责任划分](docs/07-角色责任划分.md)
 - [ADR：不用 ORM](docs/adr/0001-no-orm.md) · [HTMX 而非 SPA](docs/adr/0002-htmx-over-spa.md) · [模糊查询 DSL](docs/adr/0003-dsl-for-fuzzy-query.md)
