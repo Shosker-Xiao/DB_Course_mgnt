@@ -64,4 +64,74 @@
       setNav(false);
     }
   });
+
+  const assistantBubble = document.querySelector("[data-assistant-bubble]");
+  if (assistantBubble) {
+    const STORAGE_KEY = "cm.assistant.position";
+    let drag = null;
+    let suppressClick = false;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    function placeBubble(left, top) {
+      const width = assistantBubble.offsetWidth;
+      const height = assistantBubble.offsetHeight;
+      const x = clamp(left, 8, window.innerWidth - width - 8);
+      const y = clamp(top, 8, window.innerHeight - height - 8);
+      assistantBubble.style.left = x + "px";
+      assistantBubble.style.top = y + "px";
+      assistantBubble.style.right = "auto";
+      assistantBubble.style.bottom = "auto";
+      return { x, y };
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        placeBubble(saved.left, saved.top);
+      }
+    } catch (err) { /* localStorage may be unavailable */ }
+    assistantBubble.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) { return; }
+      const rect = assistantBubble.getBoundingClientRect();
+      drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false, id: event.pointerId };
+      assistantBubble.setPointerCapture(event.pointerId);
+      assistantBubble.classList.add("is-dragging");
+    });
+    assistantBubble.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.id) { return; }
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) { return; }
+      drag.moved = true;
+      event.preventDefault();
+      placeBubble(drag.left + dx, drag.top + dy);
+    });
+    function finishDrag() {
+      if (!drag) { return; }
+      const moved = drag.moved;
+      drag = null;
+      assistantBubble.classList.remove("is-dragging");
+      if (moved) {
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+        const rect = assistantBubble.getBoundingClientRect();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+        } catch (err) { /* ignore */ }
+      }
+    }
+    assistantBubble.addEventListener("pointerup", finishDrag);
+    assistantBubble.addEventListener("pointercancel", finishDrag);
+    assistantBubble.addEventListener("click", function (event) {
+      if (suppressClick) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      window.location.href = assistantBubble.dataset.assistantUrl || "/assistant";
+    });
+    window.addEventListener("resize", function () {
+      if (!assistantBubble.style.left) { return; }
+      const rect = assistantBubble.getBoundingClientRect();
+      placeBubble(rect.left, rect.top);
+    });
+  }
 })();

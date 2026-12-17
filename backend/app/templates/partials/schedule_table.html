@@ -1,29 +1,56 @@
 {% if message %}<div class="alert alert-success py-2">{{ message }}</div>{% endif %}
 {% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
-<div class="table-wrap">
-  <table class="table table-hover align-middle mb-0">
-    <caption class="visually-hidden">我的课表</caption>
-    <thead><tr><th>学期</th><th>课程号</th><th>课程名</th><th>学分</th><th>教师</th><th>时间</th><th>地点</th><th>操作</th></tr></thead>
-    <tbody>
-    {% for r in rows %}
-      <tr>
-        <td>{{ r.semester_id }}</td><td class="text-muted">{{ r.course_id }}</td>
-        <td><strong>{{ r.course_name }}</strong></td><td>{{ r.credit }}</td>
-        <td>{{ r.teacher_name or '-' }}</td><td>{{ r.time }}</td><td>{{ r.location }}</td>
-        <td>
-          {% if actor.current_role == 'ta' %}<a href="/profile">切换学生身份</a>{% else %}
+{% from "components/timetable.html" import timetable_grid %}
+
+<div class="schedule-layout">
+  <section class="timetable-card" aria-label="周课表">
+    <div class="timetable-head">
+      <div>
+        <span class="timetable-kicker">周课表</span>
+        <h2>{{ semester or '当前学期' }}</h2>
+      </div>
+      <div class="timetable-meta">
+        <span>{{ rows|length }} 门课程</span>
+        <span>周一至周日</span>
+        <span>第 1-14 节</span>
+      </div>
+    </div>
+    {{ timetable_grid(timetable) }}
+    {% if not rows %}
+      <div class="timetable-empty">本学期还没有选课，<a href="/student/courses">去选课</a>后课程会出现在对应节次。</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="schedule-courses-head">
+  <h2>本学期课程</h2>
+  <span>{{ rows|length }} 门 · 点击退课可移除课程</span>
+</div>
+<div class="schedule-course-grid">
+  {% for r in rows %}
+    <article class="schedule-course-card course-color-{{ r.color }}">
+      <div class="schedule-course-top">
+        <h3>{{ r.course_name }}</h3>
+        <span class="schedule-course-credit">{{ r.credit }} 学分</span>
+      </div>
+      <div class="schedule-course-meta">{{ r.time_text }}</div>
+      <div class="schedule-course-meta">{{ r.teacher_name or '待指派' }} · {{ r.location or '-' }}</div>
+      <div class="schedule-course-footer">
+        <span class="schedule-course-code">{{ r.course_id }}</span>
+        {% if actor.current_role == 'ta' %}
+          <a class="btn btn-sm btn-outline-secondary" href="/profile">切换学生身份</a>
+        {% else %}
           <form hx-post="/student/schedule/drop" hx-target="#schedule-table" hx-swap="innerHTML"
                 hx-confirm="确定退掉《{{ r.course_name }}》吗？">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="enrollment_id" value="{{ r.enrollment_id }}">
+            <input type="hidden" name="semester" value="{{ semester }}">
             <button class="btn btn-sm btn-outline-danger" type="submit">退课</button>
-          </form>{% endif %}
-        </td>
-      </tr>
-    {% else %}
-      <tr><td colspan="8"><div class="empty">还没有选课</div></td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="card"><div class="card-body empty">还没有选课记录。</div></div>
+  {% endfor %}
 </div>
-<div class="text-muted small mt-2">共 {{ rows|length }} 条选课记录</div>

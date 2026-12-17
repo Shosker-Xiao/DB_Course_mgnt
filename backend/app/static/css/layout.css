@@ -1,4 +1,4 @@
-/* 应用骨架：左侧深松绿登记册书脊，右侧纸面工作区 */
+/* 应用骨架：左侧蓝色书脊，右侧浅蓝纸面工作区 */
 .app-frame {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr);
@@ -127,7 +127,7 @@
   gap: 18px;
   height: 70px;
   padding: 0 clamp(20px, 3vw, 42px);
-  background: rgba(251, 252, 249, .92);
+  background: rgba(255, 255, 255, .92);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(8px);
 }
@@ -252,7 +252,7 @@
     inset: 0;
     z-index: 190;
     border: 0;
-    background: rgba(13, 41, 34, .52);
+    background: rgba(11, 58, 112, .55);
     opacity: 0;
     pointer-events: none;
     transition: opacity .2s ease;

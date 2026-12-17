@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from urllib.parse import quote, urlencode
 
@@ -91,6 +92,38 @@ def _page_count(total: int, size: int) -> int:
     return max(1, (total + size - 1) // size) if total else 1
 
 
+DAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+
+def _parse_time_slots(value: str) -> list[tuple[int, int, int]]:
+    slots: list[tuple[int, int, int]] = []
+    for part in (value or "").split(";"):
+        match = re.fullmatch(r"\s*([1-7])\s*:\s*(\d{1,2})\s*-\s*(\d{1,2})\s*", part)
+        if not match:
+            continue
+        day, start, end = (int(item) for item in match.groups())
+        if 1 <= start <= end <= 14:
+            slots.append((day, start, end))
+    return slots
+
+
+def _schedule_view(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    courses: list[dict] = []
+    timetable: list[dict] = []
+    for index, row in enumerate(rows):
+        item = dict(row)
+        slots = _parse_time_slots(item.get("time"))
+        item["slots"] = slots
+        item["color"] = index % 8 + 1
+        item["time_text"] = "、".join(
+            f"{DAY_NAMES[day - 1]} {start}-{end} 节" for day, start, end in slots
+        ) or (item.get("time") or "-")
+        courses.append(item)
+        for day, start, end in slots:
+            timetable.append({"row": item, "day": day, "start": start, "span": end - start + 1})
+    return courses, timetable
+
+
 # ---------------- 登录 / 首页 ----------------
 @public_router.get("/login")
 def login_page(request: Request):
@@ -158,10 +191,12 @@ def home(request: Request, actor: Actor = Depends(get_actor)):
     try:
         if actor.current_role in ("student", "ta"):
             schedule = enrollment.my_schedule(actor, _current_semester(actor))
+            schedule, home_timetable = _schedule_view(schedule)
             grades = grade.my_grades(actor, None)
             plan = plan_service.my_plan(actor)
             recs = recommend.for_student(actor, 3)
-            ctx.update({"schedule": schedule, "grades": grades, "plan": plan, "recs": recs})
+            ctx.update({"schedule": schedule, "home_timetable": home_timetable,
+                        "grades": grades, "plan": plan, "recs": recs})
             if actor.current_role == "ta":
                 ctx["ta_sections"] = ta_service.my_sections(actor)
         elif actor.current_role == "teacher":
@@ -251,16 +286,20 @@ def student_courses_drop(request: Request, actor: Actor = Depends(get_actor),
 @router.get("/student/schedule")
 def student_schedule(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "student", "ta")
-    rows = enrollment.my_schedule(actor, None)
     semesters = academic.list_semesters(actor)
+    current = _current_semester(actor)
+    semester = request.query_params.get("semester") or current
+    rows = enrollment.my_schedule(actor, semester)
+    courses, timetable = _schedule_view(rows)
     return render(request, "student/schedule.html", {
-        "title": "我的课表", "rows": rows, "semesters": semesters,
+        "title": "我的课表", "rows": courses, "timetable": timetable,
+        "semesters": semesters, "semester": semester, "current": current,
     })
 
 
 @router.post("/student/schedule/drop")
 def student_drop(request: Request, actor: Actor = Depends(get_actor),
-                 enrollment_id: int = Form(...)):
+                 enrollment_id: int = Form(...), semester: str = Form("")):
     require_role(actor, "student", "ta")
     message = error = None
     try:
@@ -268,9 +307,12 @@ def student_drop(request: Request, actor: Actor = Depends(get_actor),
         message = "退课成功"
     except AppError as exc:
         error = exc.message
-    rows = enrollment.my_schedule(actor, None)
+    semester = semester or _current_semester(actor)
+    rows = enrollment.my_schedule(actor, semester)
+    courses, timetable = _schedule_view(rows)
     return render(request, "partials/schedule_table.html",
-                  {"rows": rows, "message": message, "error": error})
+                  {"rows": courses, "timetable": timetable, "semester": semester,
+                   "message": message, "error": error})
 
 
 @router.get("/student/grades")
@@ -737,7 +779,7 @@ def stats_courses(request: Request, actor: Actor = Depends(get_actor)):
         "xAxis": {"type": "category", "data": [d.get("分数段") for d in distribution]},
         "yAxis": {"type": "value", "name": "人数"},
         "series": [{"type": "bar", "data": [d.get("人数") for d in distribution],
-                    "itemStyle": {"color": "#163d33"}, "barMaxWidth": 48}],
+                    "itemStyle": {"color": "#1f5fad"}, "barMaxWidth": 48}],
     }, ensure_ascii=False)
     return render(request, "stats/courses.html", {
         "title": "课程统计", "data": data, "semesters": semesters,

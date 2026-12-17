@@ -2,8 +2,24 @@
 {% block title %}我的课表{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>我的课表</h1><div class="sub">按学期列出已选课程；退课需在选课窗口内且未出成绩</div></div>
-  <a class="btn btn-brand btn-sm" href="/student/courses">去选课</a>
+  <div>
+    <h1>我的课表</h1>
+    <div class="sub meta-line">
+      <span>{{ semester or '当前学期' }}</span>
+      <span>周课表视图</span>
+      <span>共 {{ rows|length }} 门课程</span>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <form class="d-flex gap-2" method="get" action="/student/schedule">
+      <label class="visually-hidden" for="schedule-semester">切换学期</label>
+      <select class="form-select form-select-sm" id="schedule-semester" name="semester">
+        {% for s in semesters %}<option value="{{ s.学期号 }}" {{ 'selected' if s.学期号 == semester }}>{{ s.学期号 }}{% if s.是否当前 %}（当前）{% endif %}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary btn-sm" type="submit">切换</button>
+    </form>
+    <a class="btn btn-brand btn-sm" href="/student/courses">去选课</a>
+  </div>
 </div>
 <div id="schedule-table">
   {% include "partials/schedule_table.html" %}

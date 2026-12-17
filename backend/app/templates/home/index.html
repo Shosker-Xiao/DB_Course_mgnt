@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/badge.html" import badge %}
+{% from "components/timetable.html" import timetable_grid %}
 {% block title %}首页{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -24,16 +25,7 @@
         </div>
         <div class="card-body p-0">
           {% if schedule %}
-          <div class="table-wrap border-0 shadow-none">
-            <table class="table table-hover mb-0">
-              <thead><tr><th>课程</th><th>时间</th><th>地点</th><th>教师</th></tr></thead>
-              <tbody>
-              {% for row in schedule[:8] %}
-                <tr><td>{{ row.course_name }}</td><td>{{ row.time }}</td><td>{{ row.location }}</td><td>{{ row.teacher_name or '-' }}</td></tr>
-              {% endfor %}
-              </tbody>
-            </table>
-          </div>
+            {{ timetable_grid(home_timetable, 8, true) }}
           {% else %}<div class="empty">还没有选课，去 <a href="/student/courses">选课</a> 看看吧。</div>{% endif %}
         </div>
       </div>

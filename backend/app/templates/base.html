@@ -6,11 +6,12 @@
   <meta name="csrf-token" content="{{ csrf }}">
   <title>{% block title %}{{ title or app_name }}{% endblock %} · {{ app_name }}</title>
   <link rel="stylesheet" href="/static/vendor/fonts/lxgw-wenkai/lxgw-wenkai.css">
+  <link rel="stylesheet" href="/static/vendor/fonts/source-serif/source-serif.css?v=20261217e">
   <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/tokens.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/layout.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/components.css?v=20261217b">
-  <link rel="stylesheet" href="/static/css/print.css?v=20261217b">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=20261217e">
+  <link rel="stylesheet" href="/static/css/layout.css?v=20261217e">
+  <link rel="stylesheet" href="/static/css/components.css?v=20261217e">
+  <link rel="stylesheet" href="/static/css/print.css?v=20261217e">
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
@@ -26,12 +27,22 @@
       </main>
     </div>
   </div>
+  {% if request.url.path != '/assistant' %}
+  <button type="button" class="assistant-bubble" data-assistant-bubble data-assistant-url="/assistant"
+          aria-label="打开智能助手" title="智能助手（可拖动）">
+    <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H6l-3 2 1-4.1A8.5 8.5 0 1 1 21 11.5Z"/>
+      <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/>
+    </svg>
+  </button>
+  {% endif %}
   <div id="toast-root" class="toast-stack" aria-live="polite"></div>
   <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/static/vendor/htmx/htmx.min.js"></script>
   <script src="/static/vendor/echarts/echarts.min.js"></script>
-  <script src="/static/js/app.js?v=20261217b"></script>
-  <script src="/static/js/charts.js?v=20261217b"></script>
+  <script src="/static/js/app.js?v=20261217e"></script>
+  <script src="/static/js/charts.js?v=20261217e"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

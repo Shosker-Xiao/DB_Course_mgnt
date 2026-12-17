@@ -1,57 +1,58 @@
 :root {
-  /* 教务登记册：深松绿为底，朱砂印章作强调，纸面偏冷而不是暖米色 */
-  --ink: #14211c;
-  --ink-soft: #2b3d35;
-  --muted: #5e6f65;
-  --paper: #f0f4ef;
-  --paper-soft: #e5eee7;
-  --paper-raised: #fbfcf9;
-  --pine: #163d33;
-  --pine-deep: #0d2922;
-  --pine-soft: #dde9e1;
-  --vermilion: #b33b2b;
-  --vermilion-deep: #8e2b20;
-  --brass: #a87936;
-  --line: #c7d3ca;
-  --line-soft: #dee7e0;
-  --success: #1f6b4a;
-  --warning: #8a5e1e;
-  --danger: #9d3224;
-  --info: #2b5d6b;
+  /* 蓝白教务工作台：深蓝主色、浅蓝纸面、金色辅助强调 */
+  --ink: #13233f;
+  --ink-soft: #334766;
+  --muted: #64748b;
+  --paper: #f2f6fc;
+  --paper-soft: #e6eefb;
+  --paper-raised: #ffffff;
+  --pine: #1f5fad;
+  --pine-deep: #0f4b8f;
+  --pine-soft: #e3efff;
+  --vermilion: #1f5fad;
+  --vermilion-deep: #0f4b8f;
+  --brass: #c39a4a;
+  --line: #cfdcee;
+  --line-soft: #e6eef8;
+  --success: #1f7a4d;
+  --warning: #9a6518;
+  --danger: #b42318;
+  --info: #1c6fa5;
   --radius: 2px;
   --radius-button: 3px;
   --shadow: none;
-  --font-ui: "LXGW WenKai", "Kaiti SC", "STKaiti", "Microsoft YaHei", serif;
+  --font-latin: "Source Serif 4", "Georgia", "Times New Roman", serif;
+  --font-ui: "Source Serif 4", "LXGW WenKai", "Kaiti SC", "STKaiti", "Microsoft YaHei", serif;
   --font-code: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
 
   /* 兼容旧模板/插件使用的变量名 */
   --brand: var(--pine);
-  --brand-2: var(--vermilion);
+  --brand-2: #2f7fd1;
   --bg: var(--paper);
 
   /* Bootstrap 主题变量，让未单独覆盖的组件也落在同一套色彩里 */
-  --bs-primary: #163d33;
-  --bs-primary-rgb: 22, 61, 51;
-  --bs-success: #1f6b4a;
-  --bs-success-rgb: 31, 107, 74;
-  --bs-danger: #9d3224;
-  --bs-danger-rgb: 157, 50, 36;
-  --bs-warning: #a87936;
-  --bs-warning-rgb: 168, 121, 54;
-  --bs-info: #2b5d6b;
-  --bs-info-rgb: 43, 93, 107;
+  --bs-primary: #1f5fad;
+  --bs-primary-rgb: 31, 95, 173;
+  --bs-success: #1f7a4d;
+  --bs-success-rgb: 31, 122, 77;
+  --bs-danger: #b42318;
+  --bs-danger-rgb: 180, 35, 24;
+  --bs-warning: #9a6518;
+  --bs-warning-rgb: 154, 101, 24;
+  --bs-info: #1c6fa5;
+  --bs-info-rgb: 28, 111, 165;
   --bs-body-font-family: var(--font-ui);
   --bs-body-color: var(--ink);
   --bs-body-bg: var(--paper);
   --bs-secondary-color: var(--muted);
-  --bs-secondary-color-rgb: 94, 111, 101;
+  --bs-secondary-color-rgb: 100, 116, 139;
   --bs-border-color: var(--line);
   --bs-border-radius: 2px;
   --bs-border-radius-sm: 2px;
   --bs-border-radius-lg: 3px;
   --bs-link-color: var(--pine);
-  --bs-link-hover-color: var(--vermilion);
-  --bs-code-color: var(--vermilion-deep);
+  --bs-link-hover-color: #2f7fd1;
+  --bs-code-color: var(--pine-deep);
   --bs-emphasis-color: var(--pine-deep);
 }
 
@@ -62,14 +63,15 @@ body {
   min-height: 100%;
   background-color: var(--paper);
   background-image:
-    linear-gradient(rgba(22, 61, 51, .048) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22, 61, 51, .038) 1px, transparent 1px);
+    linear-gradient(rgba(31, 95, 173, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 95, 173, .04) 1px, transparent 1px);
   background-size: 30px 30px;
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.7;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -83,21 +85,23 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 a { color: var(--pine); text-decoration: none; }
-a:hover { color: var(--vermilion); text-decoration: underline; }
+a:hover { color: var(--brand-2); text-decoration: underline; }
 
 code {
   padding: 1px 4px;
   border-radius: 1px;
-  background: var(--pine-soft);
+  background: var(--paper-soft);
   color: var(--pine-deep);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: .88em;
 }
+pre,
+pre code { font-family: var(--font-code); }
 
 ::selection { background: var(--pine); color: var(--paper-raised); }
 
 :focus-visible {
-  outline: 2px solid var(--vermilion);
+  outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
 
