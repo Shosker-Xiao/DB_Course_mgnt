@@ -36,36 +36,37 @@ BEGIN
         ELSE
             THROW 50000, N'AUTH_FORBIDDEN|只有主讲教师或本班助教可以录入成绩', 1;
 
-        IF @平时 IS NOT NULL AND (@平时 < 0 OR @平时 > 100)
+        IF @平时 IS NULL OR @平时 NOT BETWEEN 0 AND 100
             THROW 50000, N'VALIDATION_ERROR|平时成绩必须在 0-100', 1;
-        IF @期末 IS NOT NULL AND (@期末 < 0 OR @期末 > 100)
+        IF @期末 IS NULL OR @期末 NOT BETWEEN 0 AND 100
             THROW 50000, N'VALIDATION_ERROR|期末成绩必须在 0-100', 1;
 
         SET @总评 = dbo.fn_CalcTotal(@平时, @期末, CAST(0.40 AS DECIMAL(3,2)));
 
         SELECT @状态 = 状态 FROM dbo.成绩 WITH (UPDLOCK, HOLDLOCK) WHERE 选课号 = @选课号;
-        IF @状态 IN ('待教务审核', '已发布')
+        IF @状态 IN ('待教师审核', '待教务审核', '已发布')
             THROW 50000, N'SCORE_LOCKED|成绩已提交审核或已发布，不能直接修改', 1;
 
+        -- 未录入且总评非空表示已保存、待提交，沿用现有状态约束。
         IF @状态 IS NULL
         BEGIN
             INSERT dbo.成绩(选课号, 平时成绩, 期末成绩, 总评, 状态,
                             录入人类型, 录入人工号, 录入时间, 版本号)
-            VALUES (@选课号, @平时, @期末, @总评, '待教师审核',
+            VALUES (@选课号, @平时, @期末, @总评, '未录入',
                     @类型, @录入工号, SYSDATETIME(), 1);
         END
         ELSE
         BEGIN
             UPDATE dbo.成绩
             SET 平时成绩 = @平时, 期末成绩 = @期末, 总评 = @总评,
-                状态 = '待教师审核', 录入人类型 = @类型, 录入人工号 = @录入工号,
+                状态 = '未录入', 录入人类型 = @类型, 录入人工号 = @录入工号,
                 录入时间 = SYSDATETIME(), 备注 = NULL
             WHERE 选课号 = @选课号;
         END
 
         IF @own = 1 COMMIT;
         SELECT @选课号 AS 选课号, @平时 AS 平时成绩, @期末 AS 期末成绩,
-               @总评 AS 总评, '待教师审核' AS 状态,
+               @总评 AS 总评, '待提交' AS 状态,
                CAST(dbo.fn_ToGPA(@总评) AS DECIMAL(3,2)) AS 绩点;
     END TRY
     BEGIN CATCH
@@ -95,9 +96,11 @@ BEGIN
         FROM dbo.成绩 g
         JOIN dbo.选课 e ON e.选课号 = g.选课号
         WHERE e.教学班号 = @教学班号 AND e.状态 = '已选'
-          AND g.状态 IN ('未录入', '已退回') AND g.总评 IS NOT NULL;
+          AND g.状态 = '未录入' AND g.总评 IS NOT NULL
+          AND g.平时成绩 IS NOT NULL AND g.期末成绩 IS NOT NULL;
 
         DECLARE @n INT = @@ROWCOUNT;
+        IF @n = 0 THROW 50000, N'SCORE_BAD_STATE|暂无可提交的成绩，请先保存完整成绩', 1;
         IF @own = 1 COMMIT;
         SELECT @n AS 提交条数;
     END TRY

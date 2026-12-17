@@ -1,0 +1,8 @@
+<div id="score-summary" class="stat-grid"{% if refresh_summary %} hx-swap-oob="outerHTML"{% endif %}>
+  <div class="stat-card"><div class="label">总人数</div><div class="value">{{ summary.total or 0 }}</div><div class="hint">已选学生</div></div>
+  <div class="stat-card"><div class="label">未录入</div><div class="value">{{ summary.not_entered or 0 }}</div><div class="hint">已保存待提交 {{ summary.draft or 0 }} 人</div></div>
+  <div class="stat-card"><div class="label">待教师审核</div><div class="value">{{ summary.pending_teacher or 0 }}</div><div class="hint">已提交审核</div></div>
+  <div class="stat-card"><div class="label">待教务审核</div><div class="value">{{ summary.pending_affairs or 0 }}</div><div class="hint">教师已审核</div></div>
+  <div class="stat-card"><div class="label">已发布</div><div class="value">{{ summary.published or 0 }}</div><div class="hint">学生可见</div></div>
+  <div class="stat-card"><div class="label">已退回</div><div class="value">{{ summary.returned or 0 }}</div><div class="hint">需重新录入</div></div>
+</div>

@@ -5,6 +5,7 @@ from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, ValidationError
 
 from app.core.deps import client_ip, get_actor, optional_actor, require_csrf, user_agent
 from app.core.errors import AppError
@@ -46,6 +47,22 @@ search_service = SearchService()
 nlq = NLQService()
 transfer = TransferService()
 audit = AuditService()
+
+
+def _form_model[T: BaseModel](model: type[T], **fields) -> T:
+    try:
+        return model(**fields)
+    except ValidationError as exc:
+        labels = {
+            "student_id": "学生学号", "duty": "助教职责", "comment": "审核意见",
+            "semester_id": "学期号", "year": "学年", "term": "学期序号", "name": "课程名",
+            "course_id": "课程号", "credit": "学分", "hours": "学时", "nature": "课程性质",
+            "college_id": "学院号", "capacity": "容量", "time": "上课时间", "location": "地点",
+            "major_id": "专业号", "grade": "入学年级", "version": "版本", "total_credits": "总学分",
+            "attribute": "属性", "action": "审批动作",
+        }
+        invalid = "、".join(labels.get(str(e["loc"][0]), "输入项") for e in exc.errors())
+        raise AppError("VALIDATION_ERROR", 422, f"请检查{invalid}的格式、长度或取值范围") from exc
 
 
 def require_role(actor: Actor, *roles: str) -> None:
@@ -167,7 +184,9 @@ def home(request: Request, actor: Actor = Depends(get_actor)):
 # ---------------- 学生 ----------------
 @router.get("/student/courses")
 def student_courses(request: Request, actor: Actor = Depends(get_actor)):
-    require_role(actor, "student", "ta")
+    if actor.current_role == "ta":
+        return RedirectResponse("/profile?msg=" + quote("请先切换为学生身份，再选课或退课"), status_code=303)
+    require_role(actor, "student")
     semesters = academic.list_semesters(actor)
     current = _current_semester(actor)
     semester = request.query_params.get("semester") or current
@@ -314,7 +333,7 @@ def teacher_open_section(request: Request, actor: Actor = Depends(get_actor),
                          capacity: int = Form(...)):
     require_role(actor, "teacher")
     try:
-        academic.open_section(actor, OpenSectionIn(
+        academic.open_section(actor, _form_model(OpenSectionIn,
             course_id=course_id, semester_id=semester_id, time=time,
             location=location, capacity=capacity))
         return RedirectResponse("/teacher/sections?msg=" + quote("开课申请已提交"), status_code=303)
@@ -339,7 +358,7 @@ def teacher_section_detail(section_id: int, request: Request,
 def teacher_scores(section_id: int, request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "teacher", "ta", "affairs")
     section = academic.get_section(actor, section_id)
-    rows, total, summary = grade.list_scores(actor, section_id, 1, 100)
+    rows, total, summary = grade.list_scores(actor, section_id, 1, section["容量"])
     return render(request, "teacher/scores.html", {
         "title": f"成绩录入 · {section['课程名']}", "section": section,
         "rows": rows, "summary": summary, "total": total,
@@ -348,7 +367,7 @@ def teacher_scores(section_id: int, request: Request, actor: Actor = Depends(get
 
 @router.post("/teacher/sections/{section_id}/scores/submit")
 def teacher_submit_scores(section_id: int, actor: Actor = Depends(get_actor)):
-    require_role(actor, "teacher", "ta")
+    require_role(actor, "teacher")
     try:
         n = grade.submit(actor, section_id)
         return RedirectResponse(f"/teacher/sections/{section_id}/scores?msg=" + quote(f"已提交 {n} 条"),
@@ -363,7 +382,7 @@ def teacher_review_scores(section_id: int, actor: Actor = Depends(get_actor),
                           approve: str = Form("1")):
     require_role(actor, "teacher")
     try:
-        n = grade.review(actor, section_id, ReviewIn(approve=approve == "1"))
+        n = grade.review(actor, section_id, _form_model(ReviewIn, approve=approve == "1"))
         return RedirectResponse(f"/teacher/sections/{section_id}/scores?msg=" + quote(f"已处理 {n} 条"),
                                 status_code=303)
     except AppError as exc:
@@ -393,14 +412,18 @@ def teacher_save_score(section_id: int, enrollment_id: int, request: Request,
     error = None
     try:
         grade.save(actor, section_id, enrollment_id, ScoreSaveIn(
-            usual=float(usual) if usual not in ("", None) else None,
-            final=float(final) if final not in ("", None) else None))
+            usual=float(usual), final=float(final)))
     except (AppError, ValueError) as exc:
-        error = exc.message if isinstance(exc, AppError) else "成绩必须是数字"
-    rows, _, _ = grade.list_scores(actor, section_id, 1, 100)
+        error = exc.message if isinstance(exc, AppError) else "请填写平时和期末成绩，两项均须为 0 到 100 之间的数字"
+    section = academic.get_section(actor, section_id)
+    rows, _, summary = grade.list_scores(actor, section_id, 1, section["容量"])
     row = next((r for r in rows if r["enrollment_id"] == enrollment_id), None)
+    if row is None:
+        raise AppError("NOT_FOUND", 404, "选课记录已变更，请刷新名单")
+    if error and row["status"] in ("未录入", "待提交", "已退回"):
+        row = {**row, "usual": usual, "final": final}
     return render(request, "partials/score_row.html", {
-        "row": row, "section": {"教学班号": section_id}, "error": error,
+        "row": row, "section": section, "error": error, "summary": summary, "refresh_summary": True,
     })
 
 
@@ -409,7 +432,7 @@ def teacher_assign_ta(section_id: int, actor: Actor = Depends(get_actor),
                       student_id: str = Form(...), duty: str = Form("")):
     require_role(actor, "teacher")
     try:
-        ta_service.assign(actor, section_id, TAIn(student_id=student_id, duty=duty or None))
+        ta_service.assign(actor, section_id, _form_model(TAIn, student_id=student_id, duty=duty or None))
         return RedirectResponse(f"/teacher/sections/{section_id}?msg=" + quote("助教已任命"),
                                 status_code=303)
     except AppError as exc:
@@ -430,20 +453,27 @@ def teacher_revoke_ta(section_id: int, student_id: str, actor: Actor = Depends(g
 
 
 # ---------------- 审批 ----------------
+def _pending_page(request: Request, actor: Actor):
+    page, size = _page_no(request), 20
+    rows, total = approval.pending(actor, page, size)
+    pages = _page_count(total, size)
+    if page > pages:
+        return RedirectResponse(f"{request.url.path}?page={pages}", status_code=303)
+    return render(request, "affairs/approvals.html", {
+        "title": "审批中心", "rows": rows, "total": total, "page": page, "pages": pages,
+    })
+
+
 @router.get("/teacher/approvals")
 def teacher_approvals(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "teacher", "ta")
-    rows, total = approval.pending(actor, 1, 100)
-    return render(request, "affairs/approvals.html",
-                  {"title": "审批中心", "rows": rows, "total": total})
+    return _pending_page(request, actor)
 
 
 @router.get("/affairs/approvals")
 def approvals_page(request: Request, actor: Actor = Depends(get_actor)):
     require_role(actor, "affairs", "teacher", "auditor")
-    rows, total = approval.pending(actor, 1, 100)
-    return render(request, "affairs/approvals.html",
-                  {"title": "审批中心", "rows": rows, "total": total})
+    return _pending_page(request, actor)
 
 
 @router.get("/affairs/approvals/{approval_id}")
@@ -459,7 +489,7 @@ def approval_action(approval_id: int, actor: Actor = Depends(get_actor),
                     action: str = Form(...), comment: str = Form("")):
     require_role(actor, "affairs")
     try:
-        approval.act(actor, approval_id, ApprovalActionIn(action=action, comment=comment))
+        approval.act(actor, approval_id, _form_model(ApprovalActionIn, action=action, comment=comment))
         return RedirectResponse(f"/affairs/approvals/{approval_id}?msg=" + quote("审批完成"),
                                 status_code=303)
     except AppError as exc:
@@ -490,7 +520,7 @@ def affairs_create_course(actor: Actor = Depends(get_actor),
                           nature: str = Form(...), college_id: str = Form(...)):
     require_role(actor, "affairs")
     try:
-        academic.save_course(actor, CourseIn(course_id=course_id, name=name, credit=credit,
+        academic.save_course(actor, _form_model(CourseIn, course_id=course_id, name=name, credit=credit,
                                              hours=hours, nature=nature, college_id=college_id))
         return RedirectResponse("/affairs/courses?msg=" + quote("课程已创建"), status_code=303)
     except AppError as exc:
@@ -583,7 +613,7 @@ def affairs_create_semester(actor: Actor = Depends(get_actor),
                             teach_end: str = Form(...)):
     require_role(actor, "affairs")
     try:
-        academic.create_semester(actor, SemesterIn(
+        academic.create_semester(actor, _form_model(SemesterIn,
             semester_id=semester_id, year=year, term=term, enroll_start=enroll_start,
             enroll_end=enroll_end, teach_start=teach_start, teach_end=teach_end))
         return RedirectResponse("/affairs/semesters?msg=" + quote("学期已创建"), status_code=303)
@@ -653,7 +683,7 @@ def affairs_create_plan(actor: Actor = Depends(get_actor), major_id: str = Form(
                         total_credits: float = Form(...)):
     require_role(actor, "affairs")
     try:
-        plan_id = plan_service.create_plan(actor, PlanIn(
+        plan_id = plan_service.create_plan(actor, _form_model(PlanIn,
             major_id=major_id, grade=grade, version=version, total_credits=total_credits))
         return RedirectResponse("/affairs/plans?msg=" + quote(f"方案已创建 #{plan_id}"),
                                 status_code=303)
@@ -667,7 +697,7 @@ def affairs_add_plan_course(plan_id: int, actor: Actor = Depends(get_actor),
                             attribute: str = Form(...), credit: float = Form(...)):
     require_role(actor, "affairs")
     try:
-        plan_service.add_course(actor, plan_id, PlanCourseIn(
+        plan_service.add_course(actor, plan_id, _form_model(PlanCourseIn,
             course_id=course_id, term=term, attribute=attribute, credit=credit))
         return RedirectResponse("/affairs/plans?msg=" + quote("课程已加入方案"), status_code=303)
     except AppError as exc:

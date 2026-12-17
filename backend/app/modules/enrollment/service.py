@@ -8,6 +8,8 @@ from app.modules.enrollment import repository as repo
 
 class EnrollmentService:
     def select(self, actor: Actor, section_id: int) -> dict:
+        if actor.current_role == "ta":
+            raise AppError("AUTH_FORBIDDEN", 403, "请切换为学生身份后再选课或退课")
         actor.require("enroll.select")
         if not actor.student_id:
             raise AppError("AUTH_FORBIDDEN", 403, "只有学生可以选课")
@@ -26,6 +28,8 @@ class EnrollmentService:
         }
 
     def drop(self, actor: Actor, enrollment_id: int) -> dict:
+        if actor.current_role == "ta":
+            raise AppError("AUTH_FORBIDDEN", 403, "请切换为学生身份后再选课或退课")
         actor.require("enroll.drop")
         if not actor.student_id:
             raise AppError("AUTH_FORBIDDEN", 403, "只有学生可以退课")
@@ -53,6 +57,8 @@ class EnrollmentService:
 
     def request_special(self, actor: Actor, section_id: int, reason: str,
                         idempotency_key: str | None = None) -> dict:
+        if actor.current_role == "ta":
+            raise AppError("AUTH_FORBIDDEN", 403, "请切换为学生身份后再选课或退课")
         actor.require("enroll.select")
         if not actor.student_id:
             raise AppError("AUTH_FORBIDDEN", 403, "只有学生可以申请特殊选课")

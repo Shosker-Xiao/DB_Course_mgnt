@@ -18,7 +18,11 @@
 
     {% if actor.current_role in ('student', 'ta') %}
       <div class="nav-group">学习</div>
-      {{ nav('/student/courses', '选课 / 退课', '▤') }}
+      {% if actor.current_role == 'ta' %}
+        {{ nav('/student/courses', '切换学生身份选课', '▤') }}
+      {% else %}
+        {{ nav('/student/courses', '选课 / 退课', '▤') }}
+      {% endif %}
       {{ nav('/student/schedule', '我的课表', '▦') }}
       {{ nav('/student/grades', '我的成绩', '✓') }}
       {{ nav('/student/plan', '培养方案', '◈') }}

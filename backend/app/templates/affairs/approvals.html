@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "components/badge.html" import badge %}
 {% block title %}审批中心{% endblock %}
+{% from "components/pager.html" import pager %}
 {% block content %}
 <div class="page-head">
   <div><h1>审批中心</h1><div class="sub meta-line"><span>开课、成绩发布、特殊选课、成绩更正</span><span>四眼原则：不能审批自己提交的单据</span></div></div>
@@ -25,4 +26,5 @@
     </tbody>
   </table>
 </div>
+{{ pager(page, pages, total, request.url.path) }}
 {% endblock %}

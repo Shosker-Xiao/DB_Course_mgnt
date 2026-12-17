@@ -69,6 +69,13 @@ BEGIN
     SET NOCOUNT ON;
 
     IF EXISTS (
+        SELECT 1 FROM inserted
+        WHERE 状态 IN ('待教师审核', '待教务审核', '已发布')
+          AND (平时成绩 IS NULL OR 期末成绩 IS NULL OR 总评 IS NULL)
+    )
+        THROW 50000, N'SCORE_BAD_STATE|成绩不完整，请退回后补齐平时和期末成绩', 1;
+
+    IF EXISTS (
         SELECT 1
         FROM inserted i
         JOIN deleted d ON i.选课号 = d.选课号
@@ -77,7 +84,7 @@ BEGIN
             OR (d.状态 = '未录入'   AND i.状态 IN ('待教师审核', '待教务审核'))
             OR (d.状态 = '待教师审核' AND i.状态 IN ('待教务审核', '已退回'))
             OR (d.状态 = '待教务审核' AND i.状态 IN ('已发布', '已退回'))
-            OR (d.状态 = '已退回'   AND i.状态 = '待教师审核')
+            OR (d.状态 = '已退回'   AND i.状态 = '未录入')
         )
     )
     BEGIN

@@ -18,7 +18,7 @@ def pending(conn: Connection, page: int, size: int, business_type: str | None = 
                提交时间 AS submitted_at, 状态 AS status, 当前节点 AS node, 摘要 AS summary
         FROM dbo.vw_PendingApprovals
         {where}
-        ORDER BY 提交时间 DESC
+        ORDER BY 提交时间 DESC, 审批号 DESC
         OFFSET :off ROWS FETCH NEXT :lim ROWS ONLY
     """, {**params, "off": (max(page, 1) - 1) * size, "lim": size})
     total = query_one(conn, f"SELECT COUNT(1) AS n FROM dbo.vw_PendingApprovals {where}", params)["n"]
